@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledger</title>
+<link rel="stylesheet" href="./styles/app.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23cfc7ec'/></svg>">
+</head>
+<body>
+
+<div id="root">
+  <!-- Replaced by the app on mount. Shown while modules load. -->
+  <div style="display:flex;align-items:center;justify-content:center;min-height:100vh;
+              font:14px ui-sans-serif,system-ui,sans-serif;color:#9a93a2;">
+    Loading…
+  </div>
+</div>
+
+<!--
+  Maps the bare specifier "preact" that the vendored hooks module imports.
+  Without this the browser cannot resolve it, since bare specifiers have no
+  meaning on the web without a bundler or an import map.
+-->
+<script type="importmap">
+{
+  "imports": {
+    "preact": "./vendor/preact.module.js"
+  }
+}
+</script>
+
+<script type="module">
+  // ES modules cannot load over file://. Say so clearly rather than leaving
+  // the user with a blank page and an opaque console error.
+  if (location.protocol === 'file:') {
+    document.getElementById('root').innerHTML = `
+      <div style="max-width:520px;margin:14vh auto;padding:22px;border-radius:14px;
+                  background:#fdeef2;color:#a24261;font:14px/1.6 ui-sans-serif,system-ui,sans-serif;">
+        <strong style="display:block;margin-bottom:8px;font-size:15px;">This page needs a web server</strong>
+        You opened the file directly, and browsers block JavaScript modules on
+        <code>file://</code> URLs.
+        <br><br>
+        Run <strong>start.cmd</strong> in the project folder, then open
+        <strong>http://localhost:5173/</strong>
+      </div>`;
+  } else {
+    import('./src/main.js').catch((e) => {
+      document.getElementById('root').innerHTML = `
+        <div style="max-width:640px;margin:14vh auto;padding:22px;border-radius:14px;
+                    background:#fdeef2;color:#a24261;font:13px/1.6 ui-monospace,Consolas,monospace;">
+          <strong style="font:600 15px ui-sans-serif,system-ui,sans-serif;">The app failed to load</strong>
+          <pre style="white-space:pre-wrap;margin:10px 0 0;">${(e && e.stack) || e}</pre>
+        </div>`;
+    });
+  }
+</script>
+
+</body>
+</html>

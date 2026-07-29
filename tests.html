@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledger — Core Engine Tests</title>
+<style>
+  :root {
+    --bg: #fbfaf9;
+    --surface: #ffffff;
+    --ink: #3d3a42;
+    --muted: #8b8592;
+    --line: #ece8ef;
+    --mint: #a8ddc9;
+    --mint-deep: #2f7f63;
+    --rose: #f2b8c6;
+    --rose-deep: #a53f5b;
+    --lavender: #c9c2e8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 40px 24px;
+    background: var(--bg); color: var(--ink);
+    font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0 0 28px; font-size: 13px; }
+  #summary {
+    display: flex; gap: 10px; align-items: center;
+    padding: 16px 20px; border-radius: 14px; margin-bottom: 24px;
+    background: var(--surface); border: 1px solid var(--line);
+    font-weight: 600;
+  }
+  #summary.pass { background: #eefaf4; border-color: var(--mint); color: var(--mint-deep); }
+  #summary.fail { background: #fdeef2; border-color: var(--rose); color: var(--rose-deep); }
+  .pill { font-variant-numeric: tabular-nums; }
+  section {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 14px; margin-bottom: 12px; overflow: hidden;
+  }
+  section > h2 {
+    font-size: 13px; text-transform: uppercase; letter-spacing: .06em;
+    margin: 0; padding: 12px 18px; color: var(--muted);
+    background: #faf8fc; border-bottom: 1px solid var(--line);
+  }
+  ul { list-style: none; margin: 0; padding: 6px 0; }
+  li { padding: 6px 18px; display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
+  .mark { flex: none; width: 16px; font-weight: 700; }
+  .ok .mark { color: var(--mint-deep); }
+  .bad { background: #fdeef2; }
+  .bad .mark { color: var(--rose-deep); }
+  .err {
+    display: block; color: var(--rose-deep); font-size: 12.5px;
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace; margin-top: 3px;
+  }
+  #boot { padding: 18px; border-radius: 12px; background: #fdeef2; color: var(--rose-deep);
+          font-family: ui-monospace, Consolas, monospace; font-size: 13px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Core engine tests</h1>
+  <p class="sub">Money arithmetic and the double-entry posting engine. These must all pass before any ledger data is entered.</p>
+  <div id="summary">Running…</div>
+  <div id="results"></div>
+</main>
+
+<script type="importmap">
+{ "imports": { "preact": "./vendor/preact.module.js" } }
+</script>
+
+<script type="module">
+  const summary = document.getElementById('summary');
+  const results = document.getElementById('results');
+
+  // Opening this file by double-clicking gives a file:// URL, and browsers
+  // refuse to load ES modules over file:// (they have no origin, so the
+  // module security model cannot apply). The native error for this is an
+  // opaque "Failed to fetch dynamically imported module", so catch the case
+  // up front and say what to actually do about it.
+  if (location.protocol === 'file:') {
+    summary.className = 'fail';
+    summary.textContent = '✕ This page needs a web server';
+    results.innerHTML = `<div id="boot">You opened this file directly (file://), and browsers block JavaScript modules on file:// URLs.
+
+Run start.cmd in the project folder, then open:
+
+    http://localhost:5173/tests.html
+
+start.cmd launches a local server and opens the right URL for you.</div>`;
+  } else try {
+    const { run } = await import('./src/tests/harness.js');
+    await import('./src/tests/core.test.js');
+    await import('./src/tests/transactions.test.js');
+    await import('./src/tests/outstanding.test.js');
+    await import('./src/tests/reports.test.js');
+    await import('./src/tests/cashflow.test.js');
+    await import('./src/tests/recurring.test.js');
+    await import('./src/tests/reconciliation.test.js');
+    const xlsxTests = await import('./src/tests/import-export.test.js');
+    const storeTests = await import('./src/tests/store.test.js');
+    // Suites needing async work (IndexedDB, reading blob bytes) do it here,
+    // before the synchronous assertions inspect the outcomes.
+    await xlsxTests.setupXlsxTests();
+    await storeTests.setupStoreTests();
+    const report = run();
+
+    summary.className = report.failed === 0 ? 'pass' : 'fail';
+    summary.innerHTML = report.failed === 0
+      ? `<span>✓ All ${report.passed} tests passed</span>`
+      : `<span>✕ ${report.failed} failed</span><span class="pill">· ${report.passed} passed</span>`;
+
+    for (const suite of report.suites) {
+      const section = document.createElement('section');
+      const h2 = document.createElement('h2');
+      const failed = suite.tests.filter(t => !t.ok).length;
+      h2.textContent = suite.name + (failed ? `  —  ${failed} failing` : '');
+      section.appendChild(h2);
+      const ul = document.createElement('ul');
+      for (const t of suite.tests) {
+        const li = document.createElement('li');
+        li.className = t.ok ? 'ok' : 'bad';
+        const mark = document.createElement('span');
+        mark.className = 'mark';
+        mark.textContent = t.ok ? '✓' : '✕';
+        const body = document.createElement('span');
+        body.textContent = t.name;
+        if (!t.ok) {
+          const err = document.createElement('span');
+          err.className = 'err';
+          err.textContent = t.error;
+          body.appendChild(err);
+        }
+        li.append(mark, body);
+        ul.appendChild(li);
+      }
+      section.appendChild(ul);
+      results.appendChild(section);
+    }
+  } catch (e) {
+    summary.className = 'fail';
+    summary.textContent = '✕ Could not load the test modules';
+    const pre = document.createElement('div');
+    pre.id = 'boot';
+    pre.textContent = (e && e.stack) ? e.stack : String(e);
+    results.appendChild(pre);
+  }
+</script>
+</body>
+</html>
