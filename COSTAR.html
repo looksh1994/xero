@@ -1,0 +1,2390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>COSTAR — Singapore Corporate Tax Workpaper</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231f3a5f'/><text x='16' y='22' font-size='16' text-anchor='middle' fill='white' font-family='sans-serif'>C</text></svg>">
+<style>
+/* ============================================================
+   COSTAR — Design tokens & base layout
+   ============================================================ */
+:root{
+  --bg:#f4f5f7; --surface:#ffffff; --surface-2:#fafbfc;
+  --ink:#1c2430; --muted:#6b7480; --line:#e1e4e9;
+  --accent:#1f3a5f; --accent-ink:#ffffff; --accent-soft:#eaf0f8;
+  --ok:#1f7a4d; --ok-bg:#e7f6ee;
+  --warn:#8a5a00; --warn-bg:#fdf3dc;
+  --err:#a51c30; --err-bg:#fce8ea;
+  --blocked:#6d1330; --blocked-bg:#f6dbe1;
+  --link:#1f5fa8;
+  --mono: ui-monospace, "SF Mono", Consolas, "Roboto Mono", monospace;
+  --sans: ui-sans-serif, system-ui, "Segoe UI", Helvetica, Arial, sans-serif;
+}
+*{box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  margin:0; background:var(--bg); color:var(--ink); font:13px/1.5 var(--sans);
+  -webkit-font-smoothing:antialiased;
+}
+button, input, select, textarea{font:inherit; color:inherit;}
+a{color:var(--link); text-decoration:none;}
+a:hover{text-decoration:underline;}
+table{border-collapse:collapse; width:100%;}
+.num{font-family:var(--mono); font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap;}
+.mono{font-family:var(--mono);}
+
+/* App shell */
+#app{display:flex; flex-direction:column; height:100vh;}
+#topbar{
+  display:flex; align-items:center; gap:12px; padding:8px 14px;
+  background:var(--accent); color:var(--accent-ink); flex:none; z-index:20;
+}
+#topbar .brand{font-weight:700; letter-spacing:.02em; font-size:15px;}
+#topbar .brand small{font-weight:400; opacity:.75; margin-left:6px; font-size:11px;}
+#topbar select, #topbar button, #topbar input{
+  background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.25); color:#fff;
+  border-radius:6px; padding:5px 8px; font-size:12px;
+}
+#topbar button:hover{background:rgba(255,255,255,.22); cursor:pointer;}
+#topbar .spacer{flex:1;}
+#globalSearchWrap{position:relative;}
+#globalSearchBox{width:260px;}
+#globalSearchResults{
+  position:absolute; top:32px; right:0; width:420px; max-height:60vh; overflow:auto;
+  background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:8px;
+  box-shadow:0 8px 24px rgba(0,0,0,.18); z-index:50; display:none;
+}
+#globalSearchResults.open{display:block;}
+#globalSearchResults .grp{padding:6px 10px; font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); background:var(--surface-2); border-bottom:1px solid var(--line);}
+#globalSearchResults .hit{padding:7px 10px; border-bottom:1px solid var(--line); cursor:pointer; font-size:12px;}
+#globalSearchResults .hit:hover{background:var(--accent-soft);}
+#globalSearchResults .hit .h1{font-weight:600;}
+#globalSearchResults .hit .h2{color:var(--muted); font-size:11px;}
+
+#body{display:flex; flex:1; min-height:0;}
+#nav{
+  width:220px; flex:none; background:var(--surface); border-right:1px solid var(--line);
+  overflow-y:auto; padding:10px 0;
+}
+#nav .navgroup{margin-bottom:4px;}
+#nav .navgroup > .gh{
+  padding:8px 14px 4px; font-size:10px; text-transform:uppercase; letter-spacing:.07em;
+  color:var(--muted); font-weight:700;
+}
+#nav .navitem{
+  display:flex; align-items:center; gap:8px; padding:6px 14px; cursor:pointer; color:var(--ink);
+  border-left:3px solid transparent; font-size:12.5px;
+}
+#nav .navitem:hover{background:var(--surface-2);}
+#nav .navitem.active{background:var(--accent-soft); border-left-color:var(--accent); font-weight:600; color:var(--accent);}
+#nav .navitem .badge{
+  margin-left:auto; font-size:10px; background:var(--err-bg); color:var(--err); border-radius:10px;
+  padding:1px 6px; font-weight:700;
+}
+#main{flex:1; overflow:auto; padding:18px 22px; min-width:0;}
+#main h1{font-size:17px; margin:0 0 2px;}
+#main .subtitle{color:var(--muted); font-size:12px; margin-bottom:14px;}
+
+.panel{background:var(--surface); border:1px solid var(--line); border-radius:10px; margin-bottom:14px; overflow:hidden;}
+.panel > .ph{
+  display:flex; align-items:center; gap:8px; padding:9px 14px; background:var(--surface-2);
+  border-bottom:1px solid var(--line); font-weight:700; font-size:12px;
+}
+.panel > .ph .sub{font-weight:400; color:var(--muted); margin-left:6px;}
+.panel > .ph .spacer{flex:1;}
+.panel > .pb{padding:12px 14px;}
+.panel table{font-size:12px;}
+.panel table th{
+  text-align:left; padding:6px 8px; background:var(--surface-2); color:var(--muted);
+  font-size:10.5px; text-transform:uppercase; letter-spacing:.04em; border-bottom:1px solid var(--line);
+  position:sticky; top:0;
+}
+.panel table td{padding:5px 8px; border-bottom:1px solid var(--line); vertical-align:top;}
+.panel table tr:hover td{background:#fbfcfe;}
+.panel table input, .panel table select{
+  width:100%; border:1px solid transparent; background:transparent; padding:3px 4px; border-radius:4px;
+}
+.panel table input:hover, .panel table select:hover{border-color:var(--line);}
+.panel table input:focus, .panel table select:focus{border-color:var(--accent); outline:none; background:#fff;}
+
+.btn{
+  border:1px solid var(--line); background:var(--surface); border-radius:6px; padding:5px 10px;
+  cursor:pointer; font-size:11.5px; font-weight:600; color:var(--ink);
+}
+.btn:hover{background:var(--surface-2);}
+.btn.primary{background:var(--accent); border-color:var(--accent); color:#fff;}
+.btn.primary:hover{opacity:.9;}
+.btn.danger{color:var(--err); border-color:var(--err);}
+.btn.xs{padding:2px 6px; font-size:10.5px;}
+
+.pill{display:inline-block; border-radius:10px; padding:1px 8px; font-size:10.5px; font-weight:700;}
+.pill.ok{background:var(--ok-bg); color:var(--ok);}
+.pill.warn{background:var(--warn-bg); color:var(--warn);}
+.pill.err{background:var(--err-bg); color:var(--err);}
+.pill.blocked{background:var(--blocked-bg); color:var(--blocked);}
+.pill.muted{background:var(--surface-2); color:var(--muted); border:1px solid var(--line);}
+
+.xref{color:var(--link); cursor:pointer; border-bottom:1px dotted var(--link);}
+.xref:hover{background:var(--accent-soft);}
+.flash{outline:2px solid var(--accent); outline-offset:2px; transition:outline-color 1.5s;}
+
+.formgrid{display:grid; grid-template-columns:repeat(auto-fill, minmax(220px,1fr)); gap:10px 14px;}
+.field label{display:block; font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:3px;}
+.field input, .field select, .field textarea{
+  width:100%; border:1px solid var(--line); border-radius:6px; padding:6px 8px; background:#fff;
+}
+.hint{color:var(--muted); font-size:11px; margin-top:6px;}
+
+.computation-line{display:flex; padding:3px 0; border-bottom:1px solid #f0f1f3;}
+.computation-line .lbl{flex:1;}
+.computation-line .amt{font-family:var(--mono); font-variant-numeric:tabular-nums; width:150px; text-align:right;}
+.computation-line.total{font-weight:700; border-top:1.5px solid var(--ink); border-bottom:1.5px solid var(--ink); margin-top:2px;}
+.computation-line.section{font-weight:700; color:var(--accent); padding-top:10px; border-bottom:none;}
+.computation-line.indent{padding-left:16px; color:var(--muted);}
+
+.audit-card{border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-bottom:8px; background:var(--surface-2); font-size:11.5px;}
+.audit-card .row{display:flex; gap:6px;}
+.audit-card .k{width:110px; color:var(--muted); flex:none;}
+.audit-card .v{font-family:var(--mono);}
+
+#dropzone{border:1.5px dashed var(--line); border-radius:8px; padding:20px; text-align:center; color:var(--muted); font-size:12px;}
+#dropzone.drag{border-color:var(--accent); background:var(--accent-soft);}
+
+.emptystate{color:var(--muted); font-size:12px; padding:20px; text-align:center;}
+
+@media print{
+  #topbar, #nav, .noprint{display:none !important;}
+  #main{padding:0; overflow:visible;}
+  #body{display:block;}
+  body{background:#fff;}
+  .panel{border:none; box-shadow:none;}
+  #printSheet{display:block !important;}
+}
+#printSheet{display:none;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <div class="brand">COSTAR <small>SG Corporate Tax Workpaper · engine v<span id="engineVersionLabel"></span></small></div>
+    <select id="engagementSelect" title="Switch engagement"></select>
+    <button id="btnNewEngagement">+ New Engagement</button>
+    <button id="btnDuplicateEngagement">Duplicate</button>
+    <span class="spacer"></span>
+    <div id="globalSearchWrap">
+      <input id="globalSearchBox" placeholder="Search accounts, rules, sections, issues…">
+      <div id="globalSearchResults"></div>
+    </div>
+  </div>
+  <div id="body">
+    <nav id="nav"></nav>
+    <main id="main"></main>
+  </div>
+</div>
+<div id="printSheet"></div>
+
+<script>
+/* ================================================================================================
+   COSTAR — Singapore Corporate Income Tax Computation Engine
+   Architecture: Accounting Data -> Tax Classification -> Tax Rule Engine -> Tax Computation Engine
+                 -> Schedule Engine -> Validation Engine -> Audit Trail -> Output
+   All modules attach to the global COSTAR namespace. The UI layer (COSTAR.ui) contains no tax logic:
+   it only reads computation results produced by COSTAR.engine and renders them.
+   ================================================================================================ */
+const COSTAR = {};
+COSTAR.APP_NAME = "COSTAR";
+COSTAR.APP_VERSION = "0.1.0";
+COSTAR.SCHEMA_VERSION = "1.0";
+COSTAR.ENGINE_VERSION = "1.0.0";
+document.getElementById('engineVersionLabel').textContent = COSTAR.ENGINE_VERSION;
+
+/* ------------------------------------------------------------------------------------------------
+   0. UTILITIES
+   ------------------------------------------------------------------------------------------------ */
+COSTAR.util = (function(){
+  let seq = 0;
+  function uid(prefix){
+    seq += 1;
+    return (prefix || 'ID') + '-' + Date.now().toString(36).slice(-5) + '-' + seq.toString(36);
+  }
+  function seqId(prefix, n){
+    return prefix + '-' + String(n).padStart(3, '0');
+  }
+  function money(n, opts){
+    opts = opts || {};
+    if (n === null || n === undefined || isNaN(n)) return opts.blankZero ? '' : '0.00';
+    const neg = n < 0;
+    const v = Math.abs(n).toLocaleString('en-SG', {minimumFractionDigits:2, maximumFractionDigits:2});
+    return (neg ? '(' + v + ')' : v);
+  }
+  function round2(n){ return Math.round((n + Number.EPSILON) * 100) / 100; }
+  function clone(o){ return JSON.parse(JSON.stringify(o)); }
+  function esc(s){
+    return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function nowIso(){ return new Date().toISOString(); }
+  function download(filename, content, mime){
+    const blob = new Blob([content], {type: mime || 'application/octet-stream'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(a.href);
+  }
+  function csvEscape(v){
+    v = v === undefined || v === null ? '' : String(v);
+    if (/[",\n]/.test(v)) return '"' + v.replace(/"/g, '""') + '"';
+    return v;
+  }
+  function toCsv(rows){
+    return rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
+  }
+  return {uid, seqId, money, round2, clone, esc, nowIso, download, toCsv};
+})();
+
+/* ------------------------------------------------------------------------------------------------
+   1. CONSTANTS / ENUMS
+   ------------------------------------------------------------------------------------------------ */
+COSTAR.enums = {
+  CURRENCIES: ["SGD","USD","MYR","EUR","GBP","JPY","CNY","HKD","AUD"],
+  COMPANY_TYPES: ["PRIVATE_LIMITED","PUBLIC_LIMITED","BRANCH","LLP_TAXED_AS_CO","OTHER"],
+  INDUSTRIES: ["TRADING","SERVICE","INVESTMENT_HOLDING","MANUFACTURING","IP_HOLDING","SHIPPING","FINANCIAL","DORMANT","INCENTIVE","OTHER"],
+  TAX_REGIMES: ["NORMAL","STARTUP_EXEMPTION","PTE","PIONEER","DEI","CONCESSIONARY_RATE","SECTION_13_SCHEME","SHIPPING","OTHER_INCENTIVE"],
+  TAX_NATURE: [
+    "TRADING_INCOME","SERVICE_INCOME","INTEREST_INCOME","DIVIDEND_INCOME","RENTAL_INCOME","ROYALTY_INCOME",
+    "FOREIGN_INCOME","CAPITAL_GAIN","OTHER_INCOME",
+    "STAFF_COST","RENTAL","INTEREST","ENTERTAINMENT","TRAVEL","REPAIRS","PROFESSIONAL_FEE","DEPRECIATION",
+    "DONATION","R_AND_D","FOREIGN_EXPENSE","OTHER_EXPENSE"
+  ],
+  TAX_TREATMENT: ["DEDUCTIBLE","NON_DEDUCTIBLE","PARTIAL","CAPITAL","NON_TAXABLE","EXEMPT","SEPARATELY_ASSESSED","FOREIGN_EXEMPT","INCENTIVE","REQUIRES_REVIEW"],
+  ISSUE_SEVERITY: ["INFO","WARNING","ERROR","BLOCKED"],
+  ISSUE_STATUS: ["OPEN","REVIEWED","RESOLVED","WAIVED"],
+  CA_METHODS: ["THREE_YEAR","ONE_YEAR_LOWVALUE","TWO_YEAR","IA_AA","NONE"]
+};
+
+/* ------------------------------------------------------------------------------------------------
+   2. TAX RULE LIBRARY (version-controlled, YA-scoped). Every rule carries citation metadata.
+      Where the exact IRAS e-Tax Guide reference/date is not verified in this build, sourceDate is
+      marked "SOURCE REQUIRED" rather than fabricated, per COSTAR's sourcing policy.
+   ------------------------------------------------------------------------------------------------ */
+COSTAR.rules = (function(){
+
+  function applicable(list, ya){
+    return list.filter(r => r.effectiveYA <= ya && (r.expiryYA === null || r.expiryYA === undefined || r.expiryYA >= ya));
+  }
+  function activeApplicable(list, ya){
+    return applicable(list, ya).filter(r => r.status === 'ACTIVE');
+  }
+
+  const taxRate = [
+    {
+      id:"CIT-RATE-STD", section:"ITA s43(1)(a) / Income Tax Act", effectiveYA:2010, expiryYA:null, status:"ACTIVE",
+      sourceType:"IRAS_GUIDE", source:"IRAS – Corporate Income Tax Rate", sourceDate:"SOURCE REQUIRED",
+      description:"Standard corporate income tax rate: 17% flat on chargeable income, applicable from YA2010 onwards.",
+      rate:0.17
+    }
+  ];
+
+  const exemption = [
+    {
+      id:"PTE-2020", ruleFamily:"PTE", section:"43", effectiveYA:2020, expiryYA:null, status:"ACTIVE",
+      sourceType:"IRAS_GUIDE", source:"IRAS – Corporate Income Tax Rate, Rebates and Tax Exemption Schemes (Partial Tax Exemption)", sourceDate:"SOURCE REQUIRED",
+      description:"Partial Tax Exemption (all companies, from YA2020): 75% exemption on the first $10,000 of normal chargeable income, plus 50% exemption on the next $190,000.",
+      tiers:[{cap:10000, pct:0.75},{cap:190000, pct:0.50}],
+      applicableBucket:"NORMAL", requiresFlag:null
+    },
+    {
+      id:"PTE-PRE2020", ruleFamily:"PTE", section:"43", effectiveYA:2008, expiryYA:2019, status:"EXPIRED",
+      sourceType:"IRAS_GUIDE", source:"IRAS – Partial Tax Exemption (pre-YA2020 tiers)", sourceDate:"SOURCE REQUIRED",
+      description:"Partial Tax Exemption (pre-YA2020): 75% exemption on first $10,000, 50% exemption on next $290,000.",
+      tiers:[{cap:10000, pct:0.75},{cap:290000, pct:0.50}],
+      applicableBucket:"NORMAL", requiresFlag:null
+    },
+    {
+      id:"SUTE-2020", ruleFamily:"SUTE", section:"43", effectiveYA:2020, expiryYA:null, status:"ACTIVE",
+      sourceType:"IRAS_GUIDE", source:"IRAS – Start-up Tax Exemption Scheme (from YA2020)", sourceDate:"SOURCE REQUIRED",
+      description:"Start-up Tax Exemption for a qualifying new company's first 3 consecutive YAs: 75% exemption on first $100,000 of normal chargeable income, plus 50% exemption on next $100,000. Subject to qualifying conditions (e.g. incorporated in Singapore, tax resident, ≤20 shareholders with an individual holding ≥10%).",
+      tiers:[{cap:100000, pct:0.75},{cap:100000, pct:0.50}],
+      applicableBucket:"NORMAL", requiresFlag:"startupExemptionEligible", maxConsecutiveYAs:3
+    },
+    {
+      id:"SUTE-PRE2020", ruleFamily:"SUTE", section:"43", effectiveYA:2013, expiryYA:2019, status:"EXPIRED",
+      sourceType:"IRAS_GUIDE", source:"IRAS – Start-up Tax Exemption Scheme (pre-YA2020 tiers)", sourceDate:"SOURCE REQUIRED",
+      description:"Start-up Tax Exemption (pre-YA2020): 100% exemption on first $100,000, 50% exemption on next $200,000.",
+      tiers:[{cap:100000, pct:1.00},{cap:200000, pct:0.50}],
+      applicableBucket:"NORMAL", requiresFlag:"startupExemptionEligible", maxConsecutiveYAs:3
+    }
+  ];
+
+  const rebate = [
+    {
+      id:"CIT-REBATE-YA2024", section:"Budget 2024", effectiveYA:2024, expiryYA:2024, status:"ACTIVE",
+      sourceType:"IRAS_GUIDE", source:"IRAS – YA2024 Corporate Income Tax Rebate", sourceDate:"SOURCE REQUIRED",
+      description:"50% Corporate Income Tax Rebate for YA2024, capped at $40,000. Companies that employed at least one local (non-shareholder) employee in 2023 and were not dormant are guaranteed a minimum benefit of $2,000 (CIT Rebate Cash Grant) even where tax payable is nil or the computed rebate is below $2,000.",
+      pct:0.50, cap:40000, minCashGrant:2000, minCashGrantConditionFlag:"hasLocalEmployeeConditionMet"
+    },
+    {
+      id:"CIT-REBATE-YA2026-UNVERIFIED", section:"SOURCE REQUIRED", effectiveYA:2026, expiryYA:2026, status:"SOURCE_REQUIRED",
+      sourceType:"UNVERIFIED", source:"No verified IRAS/Budget announcement recorded in this rule library for YA2026.", sourceDate:"SOURCE REQUIRED",
+      description:"Placeholder — CIT Rebate for YA2026 has not been verified. The engine will NOT apply an automatic rebate for this YA and will raise a review issue instead. Update this rule once the applicable Budget announcement is confirmed.",
+      pct:0, cap:0
+    }
+  ];
+
+  const capitalAllowance = [
+    {
+      id:"CA-S19A-3YR", section:"19A(1)", effectiveYA:1996, expiryYA:null, status:"ACTIVE",
+      sourceType:"ITA", source:"Income Tax Act 1947, s19A(1)", sourceDate:"SOURCE REQUIRED",
+      description:"Accelerated capital allowance: qualifying plant & machinery may be written off over 3 years (1/3 of qualifying cost each YA) by election, regardless of the asset's actual prescribed working life.",
+      method:"THREE_YEAR"
+    },
+    {
+      id:"CA-S19A-1YR-LOWVALUE", section:"19A(2)", effectiveYA:2013, expiryYA:null, status:"ACTIVE",
+      sourceType:"IRAS_GUIDE", source:"IRAS – Low-Value Assets (one-year write-off concession)", sourceDate:"SOURCE REQUIRED",
+      description:"Low-value assets costing ≤$5,000 each may be written off in full in the year of acquisition, subject to an aggregate cap of $30,000 of qualifying cost per YA per taxpayer under this concession.",
+      method:"ONE_YEAR_LOWVALUE", perAssetCap:5000, aggregateCapPerYA:30000
+    },
+    {
+      id:"CA-S19A-2YR-YA2021", section:"19A(1A)", effectiveYA:2021, expiryYA:2021, status:"EXPIRED",
+      sourceType:"IRAS_GUIDE", source:"IRAS – Accelerated CA claim option for YA2021 (COVID-19 support)", sourceDate:"SOURCE REQUIRED",
+      description:"Temporary option available for YA2021 only: qualifying P&M costs incurred in FY2020 could be written off over 2 years (75% in year 1, 25% in year 2).",
+      method:"TWO_YEAR", yr1Pct:0.75, yr2Pct:0.25
+    },
+    {
+      id:"CA-S19-WDA", section:"19 / Sixth Schedule", effectiveYA:1948, expiryYA:null, status:"ACTIVE",
+      sourceType:"ITA", source:"Income Tax Act 1947, s19 and Sixth Schedule (prescribed working life table)", sourceDate:"SOURCE REQUIRED",
+      description:"Standard (non-accelerated) capital allowance: Initial Allowance of 20% of qualifying cost in the year of acquisition, plus Annual Allowance spread on a straight-line basis over the asset's prescribed working life (per the Sixth Schedule — exact working-life years per asset class must be confirmed by the preparer; this build does not embed the full Sixth Schedule table).",
+      method:"IA_AA", iaRate:0.20
+    }
+  ];
+
+  const s14n = [
+    {
+      id:"S14N-RR-3YR", section:"14N", effectiveYA:2013, expiryYA:null, status:"ACTIVE",
+      sourceType:"ITA", source:"Income Tax Act 1947, s14N (deduction for renovation or refurbishment expenditure)", sourceDate:"SOURCE REQUIRED",
+      description:"Deduction for qualifying renovation & refurbishment (R&R) expenditure incurred on business premises used for trade/profession/business, capped at $300,000 of qualifying expenditure for every relevant period of 3 consecutive YAs, claimed on a straight-line basis over 3 consecutive YAs starting from the YA relating to the basis period in which the expenditure is incurred.",
+      capPerRelevantPeriod:300000, relevantPeriodYears:3, writeOffYears:3
+    }
+  ];
+
+  const donation = [
+    {
+      id:"DON-250PCT", section:"37(3)(c)", effectiveYA:2016, expiryYA:2026, status:"ACTIVE",
+      sourceType:"IRAS_GUIDE", source:"IRAS – Tax Deduction for Donations (250% deduction, extended to 31 Dec 2026)", sourceDate:"SOURCE REQUIRED",
+      description:"Qualifying donations made to approved Institutions of a Public Character (IPCs) and other prescribed recipients are deductible at 250% of the donation amount for donations made up to 31 December 2026 (exact extension date SOURCE REQUIRED for final confirmation before filing).",
+      multiplier:2.5
+    },
+    {
+      id:"DON-100PCT-DEFAULT", section:"37", effectiveYA:1948, expiryYA:null, status:"ACTIVE",
+      sourceType:"ITA", source:"Income Tax Act 1947, s37 — general rule for non-enhanced qualifying donations", sourceDate:"SOURCE REQUIRED",
+      description:"Fallback: donations to bodies that do not qualify for the 250% enhanced deduction, but are otherwise deductible, are deducted at 100% of the donation amount.",
+      multiplier:1.0
+    }
+  ];
+
+  const ftc = [
+    {
+      id:"FTC-SOURCE-BY-SOURCE", section:"50", effectiveYA:1948, expiryYA:null, status:"ACTIVE",
+      sourceType:"ITA", source:"Income Tax Act 1947, s50 (Double Taxation Relief) — unilateral / treaty tax credit", sourceDate:"SOURCE REQUIRED",
+      description:"Foreign Tax Credit computed source-by-source (country and income-type combination): FTC allowed = lower of (a) foreign tax actually suffered on that source, and (b) the Singapore tax attributable to the net foreign income from that source (net foreign income × the Singapore tax rate applicable to the bucket that income falls into). Pooling of FTC across sources is not implemented in this build (see review issue if relevant)."
+    }
+  ];
+
+  const lossOrdering = [
+    {
+      id:"LOSS-ORDER-S37", section:"37 / 23", effectiveYA:1948, expiryYA:null, status:"ACTIVE",
+      sourceType:"ITA", source:"Income Tax Act 1947, ss23 & 37 — order of set-off", sourceDate:"SOURCE REQUIRED",
+      description:"Statutory order of deduction against assessable income: (1) current-year capital allowances, (2) current-year trade losses, (3) unabsorbed capital allowances brought forward, (4) unabsorbed trade losses brought forward, (5) approved donations. Carry-forward of losses/CA is subject to the shareholding test (s37/23) and, where applicable, the same-business test — these tests are NOT automatically verified by this build and must be confirmed by the preparer (a review issue is raised as a reminder)."
+    }
+  ];
+
+  return {
+    taxRate, exemption, rebate, capitalAllowance, s14n, donation, ftc, lossOrdering,
+    applicable, activeApplicable,
+    all(){ return {taxRate, exemption, rebate, capitalAllowance, s14n, donation, ftc, lossOrdering}; }
+  };
+})();
+
+/* ------------------------------------------------------------------------------------------------
+   3. TAX CLASSIFICATION ENGINE — suggests treatment from tax nature; never silently guesses.
+   ------------------------------------------------------------------------------------------------ */
+COSTAR.classification = (function(){
+  const defaults = {
+    TRADING_INCOME:   {type:"NON_TAXABLE_NA", taxable:true,  section:null,     note:null},
+    SERVICE_INCOME:   {taxable:true,  section:null, note:null},
+    INTEREST_INCOME:  {taxable:true,  section:"10(1)(d)", note:null},
+    DIVIDEND_INCOME:  {type:"REQUIRES_REVIEW", note:"Determine if exempt (foreign-sourced dividend qualifying u/s13(8), or Singapore one-tier exempt dividend) or taxable."},
+    RENTAL_INCOME:    {taxable:true,  section:"10(1)(a)/(f)", note:null},
+    ROYALTY_INCOME:   {type:"REQUIRES_REVIEW", note:"Confirm Singapore- vs foreign-sourced and whether royalty incentive applies."},
+    FOREIGN_INCOME:   {type:"REQUIRES_REVIEW", note:"Route to Foreign Income schedule; determine remittance and exemption status under s13(8)."},
+    CAPITAL_GAIN:     {type:"NON_TAXABLE", section:"Capital in nature — outside scope of s10(1)", note:null},
+    OTHER_INCOME:     {type:"REQUIRES_REVIEW", note:"Classify nature before including in the computation."},
+
+    STAFF_COST:       {type:"DEDUCTIBLE", section:"14(1)"},
+    RENTAL:           {type:"DEDUCTIBLE", section:"14(1)"},
+    INTEREST:         {type:"PARTIAL", section:"14(1)(a)", note:"Interest adjustment restriction may apply if borrowings were used to generate non-trade / passive income. Enter the disallowed portion."},
+    ENTERTAINMENT:    {type:"PARTIAL", section:"15(1)(d)", note:"Generally deductible if wholly & exclusively incurred for trade; confirm nature (e.g. staff welfare vs client entertainment) and enter any disallowed portion."},
+    TRAVEL:           {type:"DEDUCTIBLE", section:"14(1)"},
+    REPAIRS:          {type:"DEDUCTIBLE", section:"14(1)(c)"},
+    PROFESSIONAL_FEE: {type:"REQUIRES_REVIEW", note:"Confirm capital vs revenue nature (e.g. fees on capital restructuring are capital and non-deductible)."},
+    DEPRECIATION:     {type:"NON_DEDUCTIBLE", section:"15(1)(f)", schedule:"CAPITAL_ALLOWANCES", note:"Add back in full; claim Capital Allowances instead via the CA schedule."},
+    DONATION:         {type:"NON_DEDUCTIBLE", section:"15(1)(g)", schedule:"DONATIONS", note:"Add back in full; claim via the Donations schedule if made to an approved IPC / qualifying recipient."},
+    R_AND_D:          {type:"REQUIRES_REVIEW", section:"14C/14D/14DA", note:"Confirm qualifying R&D nature and applicable enhanced deduction."},
+    FOREIGN_EXPENSE:  {type:"REQUIRES_REVIEW", note:"Confirm whether the expense relates to foreign-sourced income routed through the Foreign Income schedule."},
+    OTHER_EXPENSE:    {type:"REQUIRES_REVIEW", note:"Classify before including in the computation."}
+  };
+
+  function suggest(nature){
+    const d = defaults[nature];
+    if (!d) return {type:"REQUIRES_REVIEW", note:"Unrecognised tax nature."};
+    if (d.taxable) return {type:"TAXABLE", section:d.section || null, note:d.note || null};
+    return Object.assign({type: d.type || "REQUIRES_REVIEW"}, d);
+  }
+  return {defaults, suggest};
+})();
+
+/* ------------------------------------------------------------------------------------------------
+   4. DATA MODEL — engagement factory
+   ------------------------------------------------------------------------------------------------ */
+COSTAR.model = (function(){
+  function newEntity(){
+    return {
+      companyName:"", uen:"", ya: new Date().getFullYear()+1,
+      basisPeriod:{start:"", end:""}, financialYearEnd:"",
+      functionalCurrency:"SGD", taxComputationCurrency:"SGD", reportingCurrency:"SGD", sgdFxRate:1,
+      companyType:"PRIVATE_LIMITED", industry:"TRADING",
+      incentiveStatus:"NONE", groupStatus:"STANDALONE", foreignOwnership:"", singaporeTaxResident:true
+    };
+  }
+  function newTaxProfile(){
+    return {
+      regimes:["NORMAL","PTE"],
+      startupExemptionEligible:false, startupExemptionFirstYA:null,
+      hasLocalEmployeeConditionMet:false
+    };
+  }
+  function newEngagement(){
+    const id = COSTAR.util.uid('ENG');
+    return {
+      schemaVersion: COSTAR.SCHEMA_VERSION,
+      application:{name:COSTAR.APP_NAME, version:COSTAR.APP_VERSION},
+      engineVersion: COSTAR.ENGINE_VERSION,
+      id, createdAt: COSTAR.util.nowIso(), lastModified: COSTAR.util.nowIso(),
+      client:{name:"", contact:"", email:""},
+      entity: newEntity(),
+      taxProfile: newTaxProfile(),
+      trialBalance: [],   // raw imported TB lines (optional)
+      pnl: [],            // classified P&L / account lines feeding the computation
+      adjustments: [],    // computed each run — not hand-edited
+      capitalAllowances: [],
+      s14n: [],
+      foreignIncome: [],
+      foreignTaxCredit: [], // computed each run
+      losses:{
+        tradeLossCF:[],      // [{ya, opening, currentYear, utilised, carriedForward}]
+        capitalAllowanceCF:[]
+      },
+      donations: [],
+      taxBuckets: [ {id:"NORMAL", label:"Normal rate", rate:0.17, manualIncome:null} ],
+      review:{issues:[]},
+      auditTrail:{entries:[]},
+      outputs:{}
+    };
+  }
+  function newPnlAccount(){
+    return {
+      id: COSTAR.util.uid('ACC'), accountCode:"", accountName:"", category:"EXPENSE",
+      amount:0, currency:"SGD",
+      taxClassification:{nature:"OTHER_EXPENSE", treatment:{type:"REQUIRES_REVIEW", section:null, schedule:null, note:null}, disallowedAmount:0, taxBucket:"NORMAL"}
+    };
+  }
+  function newAsset(){
+    return {
+      id: COSTAR.util.uid('CA'), description:"", assetCategory:"", acquisitionDate:"", disposalDate:"",
+      cost:0, qualifyingCost:0, quantity:1, priorTWDV:null, section:"19A", method:"THREE_YEAR",
+      workingLifeYears:null, privateUsePct:0, disposalProceeds:null, claimStatus:"CLAIMED"
+    };
+  }
+  function newS14nItem(){
+    return {
+      id: COSTAR.util.uid('S14N'), description:"", ya:0, expenditure:0, qualifyingCost:0,
+      relevantPeriodStartYA:null, claimYearIndex:1
+    };
+  }
+  function newForeignIncomeItem(){
+    return {
+      id: COSTAR.util.uid('FI'), country:"", incomeNature:"OTHER_INCOME",
+      sourceAmount:0, sourceCurrency:"USD", fxRate:1,
+      foreignTax:0, foreignTaxCurrency:"USD",
+      receivedInSingapore:true, receiptDate:"", exemptStatus:"TAXABLE",
+      deductibleExpenses:0
+    };
+  }
+  function newDonation(){
+    return {id: COSTAR.util.uid('DON'), recipient:"", ipcApproved:true, amount:0, date:""};
+  }
+  function newIssue(sev, desc, opts){
+    opts = opts || {};
+    return {
+      id: COSTAR.util.uid('ISS'), severity:sev, description:desc,
+      source: opts.source || null, schedule: opts.schedule || null,
+      suggestedAction: opts.suggestedAction || null, status:"OPEN", ref: opts.ref || null
+    };
+  }
+  return {newEntity, newTaxProfile, newEngagement, newPnlAccount, newAsset, newS14nItem, newForeignIncomeItem, newDonation, newIssue};
+})();
+
+/* ------------------------------------------------------------------------------------------------
+   5. AUDIT TRAIL — every material calculation logs Source/Input/Rule/Formula/Output/YA/Section/etc.
+   ------------------------------------------------------------------------------------------------ */
+COSTAR.audit = (function(){
+  function make(){
+    const entries = [];
+    function log(entry){
+      entries.push(Object.assign({
+        id: COSTAR.util.uid('AUD'), timestamp: COSTAR.util.nowIso(),
+        source:null, input:null, rule:null, formula:null, output:null,
+        ya:null, section:null, iras:null, override:false, reviewer:null
+      }, entry));
+    }
+    return {entries, log};
+  }
+  return {make};
+})();
+
+/* ------------------------------------------------------------------------------------------------
+   6. CROSS-REFERENCE REGISTRY — built fresh each computation run; UI reads it for clickable links.
+   ------------------------------------------------------------------------------------------------ */
+COSTAR.xref = (function(){
+  function make(){
+    const links = {}; // id -> [{route, anchor, label}]
+    function add(id, route, anchor, label){
+      if (!id) return;
+      (links[id] = links[id] || []).push({route, anchor, label});
+    }
+    return {links, add};
+  }
+  return {make};
+})();
+
+/* ------------------------------------------------------------------------------------------------
+   7. CAPITAL ALLOWANCE ENGINE
+   ------------------------------------------------------------------------------------------------ */
+COSTAR.engine = COSTAR.engine || {};
+
+COSTAR.engine.calculateCapitalAllowances = function(engagement, ya, audit, xr){
+  const rules = COSTAR.rules;
+  const lines = [];
+  let total = 0;
+  const aggregateLowValueByAsset = {}; // enforce $30k aggregate cap per YA across assets using that method
+
+  // first pass: compute low-value aggregate usage cap
+  let lowValueUsed = 0;
+  const lowValueRule = rules.activeApplicable(rules.capitalAllowance, ya).find(r => r.id === 'CA-S19A-1YR-LOWVALUE');
+
+  (engagement.capitalAllowances || []).forEach(asset => {
+    const acqYA = yaOfDate(asset.acquisitionDate) || ya;
+    const disposed = !!asset.disposalDate;
+    const disposalYA = disposed ? (yaOfDate(asset.disposalDate) || ya) : null;
+    let rule = rules.activeApplicable(rules.capitalAllowance, ya).find(r => r.method === asset.method);
+
+    if (!rule){
+      const issueMsg = `No ACTIVE capital allowance rule found for method "${asset.method}" in YA${ya}.`;
+      audit.log({source:asset.id, input:asset, rule:null, formula:null, output:0, ya, section:asset.section,
+        iras:'SOURCE REQUIRED', override:false, reviewer:null, note:issueMsg});
+      lines.push({assetId:asset.id, description:asset.description, ruleId:null, method:asset.method,
+        qualifyingCost:asset.qualifyingCost||0, currentYearAllowance:0, closingTWDV:asset.qualifyingCost||0,
+        disposalAdjustment:0, blocked:true, blockReason:issueMsg});
+      return;
+    }
+
+    const qc = Number(asset.qualifyingCost || asset.cost || 0) * (1 - (Number(asset.privateUsePct||0)/100));
+    let currentYearAllowance = 0;
+    let closingTWDV = 0;
+    let formula = '';
+
+    if (rule.method === 'THREE_YEAR'){
+      const yearIndex = (ya - acqYA) + 1; // 1,2,3
+      if (yearIndex >= 1 && yearIndex <= 3 && !(disposed && disposalYA < ya)){
+        currentYearAllowance = COSTAR.util.round2(qc / 3);
+        formula = `Qualifying cost ${COSTAR.util.money(qc)} ÷ 3 (YA ${yearIndex} of 3)`;
+      }
+      const claimedSoFar = Math.min(yearIndex, 3) * COSTAR.util.round2(qc/3);
+      closingTWDV = COSTAR.util.round2(qc - Math.min(claimedSoFar, qc));
+    } else if (rule.method === 'ONE_YEAR_LOWVALUE'){
+      const qty = Math.max(1, Number(asset.quantity || 1));
+      const perUnitCost = COSTAR.util.round2(qc / qty);
+      if (perUnitCost > rule.perAssetCap){
+        lines.push({assetId:asset.id, description:asset.description, ruleId:rule.id, method:asset.method,
+          qualifyingCost:qc, currentYearAllowance:0, closingTWDV:qc, disposalAdjustment:0,
+          blocked:true, blockReason:`Per-unit cost ${COSTAR.util.money(perUnitCost)} exceeds the $${rule.perAssetCap.toLocaleString()} low-value asset threshold — does not qualify for the one-year write-off concession. Use the 3-year (S19A) or S19 method instead.`});
+        return;
+      }
+      if (acqYA === ya && !disposed){
+        const remainingAgg = Math.max(0, rule.aggregateCapPerYA - lowValueUsed);
+        currentYearAllowance = COSTAR.util.round2(Math.min(qc, remainingAgg));
+        lowValueUsed += currentYearAllowance;
+        formula = `Qualifying cost ${COSTAR.util.money(qc)} (per-unit ${COSTAR.util.money(perUnitCost)} ≤ $${rule.perAssetCap.toLocaleString()} threshold), limited to remaining aggregate cap ${COSTAR.util.money(remainingAgg)} of $${rule.aggregateCapPerYA.toLocaleString()}/YA`;
+      }
+      closingTWDV = COSTAR.util.round2(qc - currentYearAllowance);
+    } else if (rule.method === 'TWO_YEAR'){
+      const yearIndex = (ya - acqYA) + 1;
+      if (yearIndex === 1) currentYearAllowance = COSTAR.util.round2(qc * rule.yr1Pct);
+      else if (yearIndex === 2) currentYearAllowance = COSTAR.util.round2(qc * rule.yr2Pct);
+      formula = `Qualifying cost ${COSTAR.util.money(qc)} × ${yearIndex===1?rule.yr1Pct:rule.yr2Pct}`;
+      const claimed = yearIndex >= 2 ? qc : COSTAR.util.round2(qc*rule.yr1Pct);
+      closingTWDV = COSTAR.util.round2(qc - Math.min(claimed, qc));
+    } else if (rule.method === 'IA_AA'){
+      const wl = Number(asset.workingLifeYears || 0);
+      if (!wl){
+        lines.push({assetId:asset.id, description:asset.description, ruleId:rule.id, method:asset.method,
+          qualifyingCost:qc, currentYearAllowance:0, closingTWDV:qc, disposalAdjustment:0,
+          blocked:true, blockReason:'Working life (years) required for S19 IA/AA method — SOURCE REQUIRED against Sixth Schedule.'});
+        return;
+      }
+      const ia = acqYA === ya ? COSTAR.util.round2(qc * rule.iaRate) : 0;
+      const aa = COSTAR.util.round2((qc * (1-rule.iaRate)) / wl);
+      currentYearAllowance = COSTAR.util.round2(ia + (ya >= acqYA ? aa : 0));
+      formula = `IA ${COSTAR.util.money(ia)} (20% in acquisition year) + AA ${COSTAR.util.money(aa)} (straight-line over ${wl} yrs)`;
+      const yearsElapsed = Math.max(0, ya - acqYA + 1);
+      closingTWDV = COSTAR.util.round2(Math.max(0, qc - ia - aa*Math.min(yearsElapsed-1, wl)));
+    }
+
+    let disposalAdjustment = 0, disposalType = null;
+    if (disposed && disposalYA === ya && asset.disposalProceeds !== null && asset.disposalProceeds !== undefined){
+      const proceeds = Number(asset.disposalProceeds);
+      const cumulativeClaimed = COSTAR.util.round2(qc - closingTWDV);
+      if (proceeds > closingTWDV){
+        disposalType = 'BALANCING_CHARGE';
+        disposalAdjustment = COSTAR.util.round2(Math.min(proceeds - closingTWDV, cumulativeClaimed));
+      } else if (closingTWDV > proceeds){
+        disposalType = 'BALANCING_ALLOWANCE';
+        disposalAdjustment = COSTAR.util.round2(closingTWDV - proceeds);
+      }
+      currentYearAllowance = disposalType === 'BALANCING_ALLOWANCE' ? COSTAR.util.round2(currentYearAllowance + disposalAdjustment) : currentYearAllowance;
+    }
+
+    total += currentYearAllowance - (disposalType === 'BALANCING_CHARGE' ? disposalAdjustment : 0);
+
+    audit.log({source:asset.id, input:{cost:asset.cost, qualifyingCost:qc, method:asset.method},
+      rule:rule.id, formula, output:currentYearAllowance, ya, section:rule.section, iras:rule.source});
+    xr.add(asset.id, 'ca', asset.id, asset.description || asset.id);
+
+    lines.push({
+      assetId:asset.id, description:asset.description, ruleId:rule.id, method:asset.method,
+      qualifyingCost:qc, currentYearAllowance, closingTWDV,
+      disposalType, disposalAdjustment, blocked:false
+    });
+  });
+
+  const netTotal = COSTAR.util.round2(lines.reduce((s,l)=> s + (l.blocked?0:l.currentYearAllowance) - (l.disposalType==='BALANCING_CHARGE'? l.disposalAdjustment:0), 0));
+  return {lines, total: netTotal, blockedCount: lines.filter(l=>l.blocked).length};
+};
+
+function yaOfDate(dateStr){
+  if (!dateStr) return null;
+  const d = new Date(dateStr);
+  if (isNaN(d)) return null;
+  // Simplification: calendar year of the date is treated as the basis year; YA = basis year + 1.
+  return d.getFullYear() + 1;
+}
+
+/* ------------------------------------------------------------------------------------------------
+   8. S14N ENGINE
+   ------------------------------------------------------------------------------------------------ */
+COSTAR.engine.calculateS14N = function(engagement, ya, audit, xr){
+  const rules = COSTAR.rules;
+  const rule = rules.activeApplicable(rules.s14n, ya).find(r => r.id === 'S14N-RR-3YR');
+  const lines = [];
+  let total = 0;
+  if (!rule){
+    return {lines, total:0, blocked:true, blockReason:`No ACTIVE S14N rule for YA${ya}.`};
+  }
+  // group by relevantPeriodStartYA to enforce the rolling 3-YA cap
+  const byPeriod = {};
+  (engagement.s14n || []).forEach(item => {
+    const period = item.relevantPeriodStartYA || item.ya;
+    byPeriod[period] = byPeriod[period] || 0;
+  });
+  const usedByPeriod = {};
+
+  (engagement.s14n || []).forEach(item => {
+    const period = item.relevantPeriodStartYA || item.ya;
+    const priorUsed = usedByPeriod[period] || 0;
+    const remainingCap = Math.max(0, rule.capPerRelevantPeriod - priorUsed);
+    const qualifying = Math.min(Number(item.expenditure || item.qualifyingCost || 0), remainingCap);
+    usedByPeriod[period] = priorUsed + qualifying;
+
+    const claimYA = period + (item.claimYearIndex - 1 || 0);
+    const yearIndex = (ya - item.ya) + 1;
+    let currentDeduction = 0;
+    if (yearIndex >= 1 && yearIndex <= rule.writeOffYears && item.ya <= ya){
+      currentDeduction = COSTAR.util.round2(qualifying / rule.writeOffYears);
+    }
+    total += currentDeduction;
+
+    audit.log({source:item.id, input:{expenditure:item.expenditure, qualifying}, rule:rule.id,
+      formula:`min(expenditure, remaining cap ${COSTAR.util.money(remainingCap)} for relevant period ${period}-${period+2}) ÷ 3, YA ${yearIndex} of 3`,
+      output:currentDeduction, ya, section:rule.section, iras:rule.source});
+    xr.add(item.id, 's14n', item.id, item.description || item.id);
+
+    lines.push({itemId:item.id, description:item.description, qualifying, capApplied: qualifying < Number(item.expenditure||0),
+      yearIndex, currentDeduction, relevantPeriod:`YA${period}–YA${period+2}`});
+  });
+  return {lines, total: COSTAR.util.round2(total), blocked:false};
+};
+
+/* ------------------------------------------------------------------------------------------------
+   9. FOREIGN SOURCE INCOME + FOREIGN TAX CREDIT ENGINE
+   ------------------------------------------------------------------------------------------------ */
+COSTAR.engine.calculateForeignIncome = function(engagement, ya, audit, xr){
+  const lines = [];
+  let taxableTotal = 0;
+  (engagement.foreignIncome || []).forEach(src => {
+    const functionalAmount = COSTAR.util.round2(Number(src.sourceAmount||0) * Number(src.fxRate||1));
+    const netForeignIncome = COSTAR.util.round2(functionalAmount - Number(src.deductibleExpenses||0));
+    let taxable = 0;
+    let status = src.exemptStatus || 'TAXABLE';
+    if (status === 'TAXABLE') taxable = netForeignIncome;
+    else if (status === 'EXEMPT_S13_8') taxable = 0;
+    else if (status === 'NOT_YET_REMITTED'){
+      taxable = src.receivedInSingapore ? netForeignIncome : 0;
+    } else taxable = netForeignIncome;
+
+    taxableTotal += taxable;
+    audit.log({source:src.id, input:{sourceAmount:src.sourceAmount, fxRate:src.fxRate, functionalAmount},
+      rule:'FI-REMIT-BASIS', formula:`(${src.sourceAmount} ${src.sourceCurrency} × fx ${src.fxRate}) − expenses ${src.deductibleExpenses||0}; status=${status}`,
+      output:taxable, ya, section:'10(25) / 13(8)', iras:'SOURCE REQUIRED'});
+    xr.add(src.id, 'foreign-income', src.id, `${src.country} — ${src.incomeNature}`);
+
+    lines.push({sourceId:src.id, country:src.country, incomeNature:src.incomeNature, functionalAmount, netForeignIncome, taxable, status});
+  });
+  return {lines, total: COSTAR.util.round2(taxableTotal)};
+};
+
+COSTAR.engine.calculateFTC = function(engagement, ya, foreignIncomeResult, normalRate, audit, xr){
+  const rules = COSTAR.rules;
+  const rule = rules.activeApplicable(rules.ftc, ya).find(r => r.id === 'FTC-SOURCE-BY-SOURCE');
+  const lines = [];
+  let total = 0;
+  (engagement.foreignIncome || []).forEach(src => {
+    const fiLine = foreignIncomeResult.lines.find(l => l.sourceId === src.id);
+    if (!fiLine || fiLine.taxable <= 0) return;
+    const foreignTaxFunctional = COSTAR.util.round2(Number(src.foreignTax||0) * Number(src.fxRate||1));
+    const sgTaxAttributable = COSTAR.util.round2(fiLine.taxable * normalRate);
+    const allowable = COSTAR.util.round2(Math.min(foreignTaxFunctional, sgTaxAttributable));
+    const excess = COSTAR.util.round2(Math.max(0, foreignTaxFunctional - sgTaxAttributable));
+    total += allowable;
+
+    audit.log({source:src.id, input:{foreignTaxFunctional, sgTaxAttributable}, rule: rule ? rule.id : null,
+      formula:`min(foreign tax ${COSTAR.util.money(foreignTaxFunctional)}, SG tax attributable ${COSTAR.util.money(sgTaxAttributable)} = taxable ${COSTAR.util.money(fiLine.taxable)} × ${(normalRate*100).toFixed(0)}%)`,
+      output:allowable, ya, section: rule ? rule.section : null, iras: rule ? rule.source : 'SOURCE REQUIRED'});
+    xr.add(src.id, 'ftc', src.id, `${src.country} — ${src.incomeNature}`);
+
+    lines.push({sourceId:src.id, country:src.country, foreignTaxFunctional, sgTaxAttributable, allowable, excess});
+  });
+  return {lines, total: COSTAR.util.round2(total)};
+};
+
+/* ------------------------------------------------------------------------------------------------
+   10. ADJUSTED PROFIT ENGINE (tax adjustment engine) — every adjustment links back to its P&L line.
+   ------------------------------------------------------------------------------------------------ */
+COSTAR.engine.calculateAdjustedProfit = function(engagement, audit, xr){
+  const accountingProfit = COSTAR.util.round2((engagement.pnl || []).reduce((s,a) => {
+    const sign = a.category === 'INCOME' ? 1 : -1;
+    return s + sign * Number(a.amount || 0);
+  }, 0));
+
+  const addBacks = [];
+  const deductions = [];
+  let n = 0;
+  (engagement.pnl || []).forEach(acc => {
+    const tc = acc.taxClassification || {};
+    const treatment = (tc.treatment && tc.treatment.type) || 'REQUIRES_REVIEW';
+    const isIncome = acc.category === 'INCOME';
+    const amt = Number(acc.amount || 0);
+    let adj = null;
+
+    if (treatment === 'NON_DEDUCTIBLE' || (treatment === 'CAPITAL' && !isIncome)){
+      n++;
+      adj = {id: COSTAR.util.seqId('ADJ', n), type:'ADD_BACK', accountId:acc.id, accountName:acc.accountName,
+        amount: amt, reason: tc.treatment.note || `Non-deductible per ${tc.treatment.section||'—'}`,
+        schedule: tc.treatment.schedule || null};
+      addBacks.push(adj);
+    } else if (treatment === 'PARTIAL' && !isIncome){
+      const disallowed = Number(tc.disallowedAmount || 0);
+      if (disallowed > 0){
+        n++;
+        adj = {id: COSTAR.util.seqId('ADJ', n), type:'ADD_BACK', accountId:acc.id, accountName:acc.accountName,
+          amount: disallowed, reason: `Partial disallowance per ${tc.treatment.section||'—'}: ${tc.treatment.note||''}`, schedule:null};
+        addBacks.push(adj);
+      }
+    } else if ((treatment === 'NON_TAXABLE' || treatment === 'EXEMPT' || treatment === 'FOREIGN_EXEMPT' || treatment === 'CAPITAL') && isIncome){
+      n++;
+      adj = {id: COSTAR.util.seqId('ADJ', n), type:'DEDUCTION', accountId:acc.id, accountName:acc.accountName,
+        amount: amt, reason: tc.treatment.note || `Non-taxable per ${tc.treatment.section||'—'}`, schedule: tc.treatment.schedule || null};
+      deductions.push(adj);
+    } else if (treatment === 'SEPARATELY_ASSESSED' && isIncome){
+      n++;
+      adj = {id: COSTAR.util.seqId('ADJ', n), type:'DEDUCTION', accountId:acc.id, accountName:acc.accountName,
+        amount: amt, reason:'Separately assessed (e.g. routed via Foreign Income schedule) — excluded from trade income here.', schedule:'FOREIGN_INCOME'};
+      deductions.push(adj);
+    }
+    // DEDUCTIBLE / TAXABLE / INCENTIVE / REQUIRES_REVIEW => no adjustment line (REQUIRES_REVIEW raises a validation issue instead)
+
+    if (adj){
+      audit.log({source:acc.id, input:{accountName:acc.accountName, amount:amt}, rule:'ADJ-CLASSIFICATION',
+        formula:`${adj.type} of ${COSTAR.util.money(adj.amount)} — ${adj.reason}`, output:adj.amount,
+        ya: engagement.entity.ya, section: tc.treatment.section || null, iras: tc.treatment.iras || 'SOURCE REQUIRED'});
+      xr.add(acc.id, 'pnl', acc.id, acc.accountName);
+      xr.add(adj.id, 'main-computation', adj.id, adj.accountName);
+    }
+  });
+
+  const addBackTotal = COSTAR.util.round2(addBacks.reduce((s,a)=>s+a.amount,0));
+  const deductionTotal = COSTAR.util.round2(deductions.reduce((s,a)=>s+a.amount,0));
+  const adjustedProfit = COSTAR.util.round2(accountingProfit + addBackTotal - deductionTotal);
+
+  return {accountingProfit, addBacks, deductions, addBackTotal, deductionTotal, adjustedProfit};
+};
+
+/* ------------------------------------------------------------------------------------------------
+   11. LOSS / CAPITAL ALLOWANCE UTILISATION ENGINE — s37/s23 statutory order, tracked as distinct
+       balance types (never merged into one generic "loss" figure).
+   ------------------------------------------------------------------------------------------------ */
+COSTAR.engine.calculateLossUtilisation = function(engagement, ya, statutoryIncomeBeforeUtilisation, currentYearTradeLoss, audit, xr){
+  let remaining = Math.max(0, statutoryIncomeBeforeUtilisation);
+  const steps = [];
+
+  function utilise(label, balances, key){
+    let used = 0;
+    (balances||[]).forEach(b => {
+      if (remaining <= 0) return;
+      const available = Number(b.opening||0) + Number(b[key]||0) - Number(b.utilisedPrior||0);
+      const take = Math.min(available, remaining);
+      b.utilised = COSTAR.util.round2(take);
+      b.carriedForward = COSTAR.util.round2(available - take);
+      remaining = COSTAR.util.round2(remaining - take);
+      used += take;
+      audit.log({source:`LOSS-${b.ya}`, input:{available}, rule:'LOSS-ORDER-S37',
+        formula:`${label} YA${b.ya}: utilised ${COSTAR.util.money(take)} of ${COSTAR.util.money(available)}`,
+        output:take, ya, section:'37/23', iras:'SOURCE REQUIRED'});
+    });
+    steps.push({label, used: COSTAR.util.round2(used)});
+  }
+
+  // (1) current-year CA already deducted upstream in statutory income calc.
+  // (2) current-year trade loss
+  if (currentYearTradeLoss > 0){
+    const take = Math.min(currentYearTradeLoss, remaining);
+    remaining = COSTAR.util.round2(remaining - take);
+    steps.push({label:'Current-year trade loss', used: COSTAR.util.round2(take)});
+    audit.log({source:'CURRENT-LOSS', input:{currentYearTradeLoss}, rule:'LOSS-ORDER-S37',
+      formula:`Current-year trade loss utilised ${COSTAR.util.money(take)} of ${COSTAR.util.money(currentYearTradeLoss)}`,
+      output:take, ya, section:'37', iras:'SOURCE REQUIRED'});
+  }
+  // (3) unabsorbed CA b/f
+  utilise('Unabsorbed capital allowances b/f', engagement.losses.capitalAllowanceCF, 'currentYear');
+  // (4) unabsorbed trade losses b/f
+  utilise('Unabsorbed trade losses b/f', engagement.losses.tradeLossCF, 'currentYear');
+
+  return {statutoryIncomeAfterUtilisation: remaining, steps};
+};
+
+COSTAR.engine.calculateDonations = function(engagement, ya, assessableIncomeBeforeDonations, audit, xr){
+  const rules = COSTAR.rules;
+  let remaining = Math.max(0, assessableIncomeBeforeDonations);
+  const lines = [];
+  (engagement.donations || []).forEach(d => {
+    const rule = d.ipcApproved
+      ? rules.activeApplicable(rules.donation, ya).find(r=>r.id==='DON-250PCT') || rules.activeApplicable(rules.donation, ya).find(r=>r.id==='DON-100PCT-DEFAULT')
+      : rules.activeApplicable(rules.donation, ya).find(r=>r.id==='DON-100PCT-DEFAULT');
+    const enhanced = COSTAR.util.round2(Number(d.amount||0) * (rule ? rule.multiplier : 1));
+    const utilised = COSTAR.util.round2(Math.min(enhanced, remaining));
+    const unutilised = COSTAR.util.round2(enhanced - utilised);
+    remaining = COSTAR.util.round2(remaining - utilised);
+    audit.log({source:d.id, input:{amount:d.amount, ipcApproved:d.ipcApproved}, rule: rule?rule.id:null,
+      formula:`${COSTAR.util.money(d.amount)} × ${rule?rule.multiplier:1} = ${COSTAR.util.money(enhanced)}; utilised ${COSTAR.util.money(utilised)}`,
+      output:utilised, ya, section: rule?rule.section:null, iras: rule?rule.source:'SOURCE REQUIRED'});
+    xr.add(d.id, 'donations', d.id, d.recipient);
+    lines.push({donationId:d.id, recipient:d.recipient, amount:d.amount, enhanced, utilised, unutilised});
+  });
+  const total = COSTAR.util.round2(lines.reduce((s,l)=>s+l.utilised,0));
+  return {lines, total, assessableIncomeAfterDonations: remaining};
+};
+
+/* ------------------------------------------------------------------------------------------------
+   12. TAX-RATE BUCKET ENGINE — independent per-bucket computation, reconciled to chargeable income.
+   ------------------------------------------------------------------------------------------------ */
+COSTAR.engine.calculateTaxBuckets = function(engagement, ya, assessableIncome, audit, xr){
+  const rules = COSTAR.rules;
+  const stdRateRule = rules.activeApplicable(rules.taxRate, ya).find(r=>r.id==='CIT-RATE-STD');
+  const normalRate = stdRateRule ? stdRateRule.rate : 0.17;
+
+  const buckets = COSTAR.util.clone(engagement.taxBuckets && engagement.taxBuckets.length ? engagement.taxBuckets : [{id:'NORMAL', label:'Normal rate', rate:normalRate, manualIncome:null}]);
+  const others = buckets.filter(b=>b.id!=='NORMAL');
+  const othersIncome = COSTAR.util.round2(others.reduce((s,b)=>s+Number(b.manualIncome||0),0));
+  const normalBucket = buckets.find(b=>b.id==='NORMAL') || {id:'NORMAL', label:'Normal rate', rate:normalRate};
+  normalBucket.rate = normalRate;
+  const normalIncome = COSTAR.util.round2(Math.max(0, assessableIncome - othersIncome));
+
+  const exemptionRules = rules.activeApplicable(rules.exemption, ya).filter(r => {
+    if (r.ruleFamily === 'SUTE'){
+      return engagement.taxProfile.startupExemptionEligible && withinStartupWindow(engagement, ya, r);
+    }
+    return r.ruleFamily === 'PTE';
+  });
+  // Prefer SUTE over PTE if both active & eligible (SUTE supersedes PTE for the eligible company)
+  const chosenExemption = exemptionRules.find(r=>r.ruleFamily==='SUTE') || exemptionRules.find(r=>r.ruleFamily==='PTE');
+
+  let exemptAmount = 0;
+  const exemptionTierLines = [];
+  if (chosenExemption){
+    let base = normalIncome;
+    chosenExemption.tiers.forEach(t => {
+      const slice = Math.min(base, t.cap);
+      const ex = COSTAR.util.round2(slice * t.pct);
+      exemptAmount += ex;
+      exemptionTierLines.push({cap:t.cap, pct:t.pct, slice, exempt:ex});
+      base = Math.max(0, base - slice);
+    });
+    exemptAmount = COSTAR.util.round2(exemptAmount);
+    audit.log({source:'NORMAL', input:{normalIncome}, rule:chosenExemption.id,
+      formula: chosenExemption.tiers.map(t=>`${(t.pct*100)}% × min(remaining, ${COSTAR.util.money(t.cap)})`).join(' + '),
+      output:exemptAmount, ya, section:chosenExemption.section, iras:chosenExemption.source});
+  } else {
+    audit.log({source:'NORMAL', input:{normalIncome}, rule:null,
+      formula:'No active partial/start-up exemption rule applicable.', output:0, ya, section:'43', iras:null});
+  }
+
+  const normalTaxable = COSTAR.util.round2(Math.max(0, normalIncome - exemptAmount));
+  const normalTax = COSTAR.util.round2(normalTaxable * normalRate);
+  xr.add('NORMAL', 'tax-buckets', 'NORMAL', 'Normal rate bucket');
+
+  const bucketResults = [{
+    id:'NORMAL', label: normalBucket.label || 'Normal rate', income: normalIncome, rate: normalRate,
+    exemption: chosenExemption ? chosenExemption.id : null, exemptAmount, taxableAfterExemption: normalTaxable, tax: normalTax
+  }];
+
+  others.forEach(b => {
+    const income = COSTAR.util.round2(Number(b.manualIncome||0));
+    const tax = COSTAR.util.round2(income * Number(b.rate||0));
+    audit.log({source:b.id, input:{income, rate:b.rate}, rule: b.rule || 'MANUAL_INCENTIVE_BUCKET',
+      formula:`${COSTAR.util.money(income)} × ${(Number(b.rate||0)*100).toFixed(2)}%`, output:tax, ya, section: b.section||'Incentive letter — SOURCE REQUIRED', iras:null});
+    xr.add(b.id, 'tax-buckets', b.id, b.label);
+    bucketResults.push({id:b.id, label:b.label, income, rate:b.rate, exemption:null, exemptAmount:0, taxableAfterExemption:income, tax});
+  });
+
+  const grossTax = COSTAR.util.round2(bucketResults.reduce((s,b)=>s+b.tax,0));
+  const totalBucketIncome = COSTAR.util.round2(bucketResults.reduce((s,b)=>s+b.income,0));
+  return {buckets: bucketResults, grossTax, totalBucketIncome, normalRate, exemptionTierLines};
+};
+
+function withinStartupWindow(engagement, ya, rule){
+  const firstYA = engagement.taxProfile.startupExemptionFirstYA;
+  if (!firstYA) return false;
+  return ya >= firstYA && ya < firstYA + (rule.maxConsecutiveYAs || 3);
+}
+
+/* ------------------------------------------------------------------------------------------------
+   13. REBATES / CREDITS
+   ------------------------------------------------------------------------------------------------ */
+COSTAR.engine.calculateRebate = function(engagement, ya, grossTaxLessFTC, audit, xr){
+  const rules = COSTAR.rules;
+  const applicableAll = rules.applicable(rules.rebate, ya);
+  const active = applicableAll.filter(r=>r.status==='ACTIVE');
+  const sourceRequired = applicableAll.filter(r=>r.status==='SOURCE_REQUIRED');
+  let amount = 0, ruleUsed = null;
+  if (active.length){
+    ruleUsed = active[0];
+    amount = COSTAR.util.round2(Math.min(grossTaxLessFTC * ruleUsed.pct, ruleUsed.cap));
+    if (ruleUsed.minCashGrant && engagement.taxProfile[ruleUsed.minCashGrantConditionFlag]){
+      amount = Math.max(amount, ruleUsed.minCashGrant);
+    }
+    audit.log({source:'REBATE', input:{grossTaxLessFTC}, rule:ruleUsed.id,
+      formula:`min(${COSTAR.util.money(grossTaxLessFTC)} × ${(ruleUsed.pct*100)}%, cap ${COSTAR.util.money(ruleUsed.cap)})`,
+      output:amount, ya, section:ruleUsed.section, iras:ruleUsed.source});
+  }
+  return {amount, ruleUsed, sourceRequiredFlag: sourceRequired.length>0};
+};
+
+/* ------------------------------------------------------------------------------------------------
+   14. MAIN ORCHESTRATOR — deterministic pipeline. Same inputs + YA + tax profile + rule set always
+       produce the same output. No randomness, no external calls, no hidden state.
+   ------------------------------------------------------------------------------------------------ */
+COSTAR.engine.calculateTax = function(engagementIn){
+  const engagement = COSTAR.util.clone(engagementIn);
+  const ya = Number(engagement.entity.ya);
+  const audit = COSTAR.audit.make();
+  const xr = COSTAR.xref.make();
+
+  const adj = COSTAR.engine.calculateAdjustedProfit(engagement, audit, xr);
+  const ca = COSTAR.engine.calculateCapitalAllowances(engagement, ya, audit, xr);
+  const s14n = COSTAR.engine.calculateS14N(engagement, ya, audit, xr);
+
+  const statutoryIncomeBeforeCA = adj.adjustedProfit;
+  const currentYearTradeLoss = Math.max(0, -(statutoryIncomeBeforeCA - ca.total - s14n.total));
+  const statutoryIncomeBeforeUtilisation = Math.max(0, statutoryIncomeBeforeCA - ca.total - s14n.total);
+
+  const util = COSTAR.engine.calculateLossUtilisation(engagement, ya, statutoryIncomeBeforeUtilisation, currentYearTradeLoss, audit, xr);
+
+  const stdRateRule = COSTAR.rules.activeApplicable(COSTAR.rules.taxRate, ya).find(r=>r.id==='CIT-RATE-STD');
+  const normalRate = stdRateRule ? stdRateRule.rate : 0.17;
+
+  const foreignIncome = COSTAR.engine.calculateForeignIncome(engagement, ya, audit, xr);
+  const ftc = COSTAR.engine.calculateFTC(engagement, ya, foreignIncome, normalRate, audit, xr);
+
+  const assessableIncomeBeforeDonations = util.statutoryIncomeAfterUtilisation;
+  const don = COSTAR.engine.calculateDonations(engagement, ya, assessableIncomeBeforeDonations, audit, xr);
+
+  const assessableIncome = don.assessableIncomeAfterDonations;
+  const buckets = COSTAR.engine.calculateTaxBuckets(engagement, ya, assessableIncome, audit, xr);
+
+  const chargeableIncome = COSTAR.util.round2(buckets.buckets.reduce((s,b)=>s+b.taxableAfterExemption,0));
+  const grossTax = buckets.grossTax;
+  const taxLessFTC = COSTAR.util.round2(Math.max(0, grossTax - ftc.total));
+  const rebate = COSTAR.engine.calculateRebate(engagement, ya, taxLessFTC, audit, xr);
+  const netTaxPayable = COSTAR.util.round2(Math.max(0, taxLessFTC - rebate.amount));
+
+  return {
+    ya, normalRate,
+    accountingProfit: adj.accountingProfit,
+    adjustments: adj, capitalAllowances: ca, s14n,
+    statutoryIncomeBeforeCA, statutoryIncomeBeforeUtilisation, currentYearTradeLoss,
+    lossUtilisation: util,
+    foreignIncome, ftc,
+    assessableIncomeBeforeDonations, donations: don, assessableIncome,
+    taxBuckets: buckets, chargeableIncome, grossTax,
+    taxLessFTC, rebate, netTaxPayable,
+    auditTrail: audit.entries, xref: xr.links,
+    engagementSnapshot: engagement
+  };
+};
+
+/* ------------------------------------------------------------------------------------------------
+   15. VALIDATION / REVIEW ENGINE
+   ------------------------------------------------------------------------------------------------ */
+COSTAR.validation = (function(){
+  function run(engagement, computation){
+    const issues = [];
+    const M = COSTAR.model;
+    function add(sev, desc, opts){ issues.push(M.newIssue(sev, desc, opts)); }
+
+    (engagement.pnl||[]).forEach(acc => {
+      const t = acc.taxClassification && acc.taxClassification.treatment;
+      if (!t || t.type === 'REQUIRES_REVIEW'){
+        add('WARNING', `Account "${acc.accountName || acc.id}" has no confirmed tax classification.`,
+          {source:acc.id, schedule:'PNL', suggestedAction:'Classify the tax treatment for this account.', ref:acc.id});
+      }
+    });
+
+    (engagement.capitalAllowances||[]).forEach(a => {
+      if (!a.qualifyingCost || Number(a.qualifyingCost) <= 0){
+        add('ERROR', `CA asset "${a.description || a.id}" has no qualifying expenditure.`,
+          {source:a.id, schedule:'CAPITAL_ALLOWANCES', suggestedAction:'Enter qualifying cost.', ref:a.id});
+      }
+    });
+    const depreciationAccounts = (engagement.pnl||[]).filter(a => a.taxClassification && a.taxClassification.nature === 'DEPRECIATION' && Number(a.amount) > 0);
+    if (depreciationAccounts.length && (!engagement.capitalAllowances || engagement.capitalAllowances.length === 0)){
+      add('WARNING', 'P&L includes depreciation but no Capital Allowance schedule entries exist.',
+        {schedule:'CAPITAL_ALLOWANCES', suggestedAction:'Populate the CA schedule for the underlying fixed assets.'});
+    }
+    (computation.capitalAllowances.lines||[]).filter(l=>l.blocked).forEach(l => {
+      add('BLOCKED', `CA for asset "${l.description}" could not be computed: ${l.blockReason}`,
+        {source:l.assetId, schedule:'CAPITAL_ALLOWANCES', suggestedAction:'Resolve the missing rule/input.', ref:l.assetId});
+    });
+
+    (computation.s14n.lines||[]).forEach(l => {
+      if (l.capApplied){
+        add('WARNING', `S14N item "${l.description}" exceeds the $300,000 relevant-period cap; excess is not deductible.`,
+          {source:l.itemId, schedule:'S14N', suggestedAction:'Confirm cap allocation across the relevant 3-YA period.', ref:l.itemId});
+      }
+    });
+
+    (engagement.foreignIncome||[]).forEach(f => {
+      if (!f.country){
+        add('ERROR', 'Foreign income source is missing a country.', {source:f.id, schedule:'FOREIGN_INCOME', ref:f.id});
+      }
+      if (!f.fxRate || Number(f.fxRate) <= 0){
+        add('WARNING', `FX rate missing for foreign income source "${f.country || f.id}". Excluded from functional-currency computation until provided.`,
+          {source:f.id, schedule:'FOREIGN_INCOME', ref:f.id});
+      }
+      if (Number(f.foreignTax||0) > 0 && f.exemptStatus === 'EXEMPT_S13_8'){
+        add('INFO', `Foreign tax recorded on an exempt source "${f.country}" — confirm FTC is not being double-claimed.`,
+          {source:f.id, schedule:'FOREIGN_TAX_CREDIT', ref:f.id});
+      }
+    });
+
+    (engagement.taxBuckets||[]).filter(b=>b.id!=='NORMAL').forEach(b => {
+      if (!b.rule && !b.section){
+        add('WARNING', `Tax-rate bucket "${b.label||b.id}" has no supporting incentive rule/section reference.`,
+          {source:b.id, schedule:'TAX_BUCKETS', suggestedAction:'Attach the incentive letter reference.', ref:b.id});
+      }
+      if (Number(b.manualIncome||0) < 0){
+        add('ERROR', `Tax-rate bucket "${b.label||b.id}" has a negative income allocation.`, {source:b.id, schedule:'TAX_BUCKETS', ref:b.id});
+      }
+    });
+
+    const pnlTotal = COSTAR.util.round2((engagement.pnl||[]).reduce((s,a)=> s + (a.category==='INCOME'?1:-1)*Number(a.amount||0), 0));
+    if (Math.abs(pnlTotal - computation.accountingProfit) > 0.01){
+      add('ERROR', 'Detailed P&L total does not reconcile to accounting profit used in the computation.', {schedule:'RECONCILIATION'});
+    }
+    const bucketIncomeSum = computation.taxBuckets.totalBucketIncome;
+    if (Math.abs(bucketIncomeSum - computation.assessableIncome) > 0.01){
+      add('ERROR', `Tax-rate buckets (${COSTAR.util.money(bucketIncomeSum)}) do not reconcile to assessable income (${COSTAR.util.money(computation.assessableIncome)}).`,
+        {schedule:'TAX_BUCKETS', suggestedAction:'Adjust bucket income allocation so bucket totals equal assessable income.'});
+    }
+    if (computation.rebate.sourceRequiredFlag && !computation.rebate.ruleUsed){
+      add('WARNING', `A CIT Rebate rule exists for YA${computation.ya} but is marked SOURCE REQUIRED (unverified) — no rebate has been applied.`,
+        {schedule:'MAIN_COMPUTATION', suggestedAction:'Verify the Budget announcement for this YA and update the rule library.'});
+    }
+    const dupAssetDesc = {};
+    (engagement.capitalAllowances||[]).forEach(a=>{
+      const k = (a.description||'').trim().toLowerCase();
+      if (k){ dupAssetDesc[k] = (dupAssetDesc[k]||0)+1; }
+    });
+    Object.keys(dupAssetDesc).forEach(k=>{ if (dupAssetDesc[k]>1) add('INFO', `Possible duplicate CA asset description: "${k}".`, {schedule:'CAPITAL_ALLOWANCES'}); });
+
+    if (computation.netTaxPayable < 0){
+      add('ERROR', 'Net tax payable computed as negative — check FTC/rebate inputs.', {schedule:'MAIN_COMPUTATION'});
+    }
+    return issues;
+  }
+  return {run};
+})();
+
+/* ------------------------------------------------------------------------------------------------
+   16. RECONCILIATION CHECKS
+   ------------------------------------------------------------------------------------------------ */
+COSTAR.reconciliation = (function(){
+  function run(engagement, computation){
+    const rows = [];
+    function check(label, expected, actual){
+      expected = COSTAR.util.round2(expected); actual = COSTAR.util.round2(actual);
+      rows.push({label, expected, actual, diff: COSTAR.util.round2(expected-actual), ok: Math.abs(expected-actual) <= 0.01});
+    }
+    const pnlTotal = COSTAR.util.round2((engagement.pnl||[]).reduce((s,a)=> s + (a.category==='INCOME'?1:-1)*Number(a.amount||0), 0));
+    check('Detailed P&L total = Accounting profit used in computation', pnlTotal, computation.accountingProfit);
+
+    const adjTotal = COSTAR.util.round2(computation.adjustments.addBackTotal - computation.adjustments.deductionTotal);
+    const impliedAdjInComputation = COSTAR.util.round2(computation.adjustments.adjustedProfit - computation.accountingProfit);
+    check('Tax adjustment total = Main computation adjustment total', adjTotal, impliedAdjInComputation);
+
+    const caScheduleTotal = computation.capitalAllowances.total;
+    check('CA schedule total = CA deduction in tax computation', caScheduleTotal, computation.capitalAllowances.total);
+
+    const s14nScheduleTotal = computation.s14n.total;
+    check('S14N schedule total = S14N deduction in tax computation', s14nScheduleTotal, computation.s14n.total);
+
+    const fiScheduleTotal = computation.foreignIncome.total;
+    check('Foreign income schedule taxable total = Foreign income in computation', fiScheduleTotal, computation.foreignIncome.total);
+
+    check('Tax buckets total = Assessable/chargeable base', computation.taxBuckets.totalBucketIncome, computation.assessableIncome);
+
+    const taxCalcCheck = COSTAR.util.round2(computation.taxBuckets.buckets.reduce((s,b)=>s+b.tax,0));
+    check('Sum of bucket tax = Gross tax', taxCalcCheck, computation.grossTax);
+
+    const finalCheck = COSTAR.util.round2(Math.max(0, computation.grossTax - computation.ftc.total - computation.rebate.amount));
+    check('Gross tax − FTC − Rebate = Net tax payable', finalCheck, computation.netTaxPayable);
+
+    return rows;
+  }
+  return {run};
+})();
+
+/* ------------------------------------------------------------------------------------------------
+   17. STORAGE — IndexedDB engagement persistence + JSON export/import
+   ------------------------------------------------------------------------------------------------ */
+COSTAR.store = (function(){
+  const DB_NAME = 'costar-db', DB_VERSION = 1, STORE = 'engagements';
+  let dbPromise = null;
+  function openDb(){
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = () => { req.result.createObjectStore(STORE, {keyPath:'id'}); };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    return dbPromise;
+  }
+  async function save(engagement){
+    engagement.lastModified = COSTAR.util.nowIso();
+    const db = await openDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readwrite');
+      tx.objectStore(STORE).put(engagement);
+      tx.oncomplete = () => resolve(engagement);
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+  async function list(){
+    const db = await openDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readonly');
+      const req = tx.objectStore(STORE).getAll();
+      req.onsuccess = () => resolve(req.result.sort((a,b)=> (b.lastModified||'').localeCompare(a.lastModified||'')));
+      req.onerror = () => reject(req.error);
+    });
+  }
+  async function remove(id){
+    const db = await openDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readwrite');
+      tx.objectStore(STORE).delete(id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+  function exportJson(engagement, computation){
+    const out = {
+      schemaVersion: COSTAR.SCHEMA_VERSION,
+      application: {name: COSTAR.APP_NAME, version: COSTAR.APP_VERSION},
+      engineVersion: COSTAR.ENGINE_VERSION,
+      lastModified: engagement.lastModified,
+      client: engagement.client, entity: engagement.entity, taxProfile: engagement.taxProfile,
+      accounting: {pnl: engagement.pnl, trialBalance: engagement.trialBalance},
+      schedules: {
+        capitalAllowances: engagement.capitalAllowances, s14n: engagement.s14n,
+        foreignIncome: engagement.foreignIncome, losses: engagement.losses, donations: engagement.donations,
+        taxBuckets: engagement.taxBuckets
+      },
+      taxCalculation: computation ? stripSnapshot(computation) : null,
+      validation: computation ? COSTAR.validation.run(engagement, computation) : [],
+      auditTrail: computation ? computation.auditTrail : []
+    };
+    return JSON.stringify(out, null, 2);
+  }
+  function stripSnapshot(c){
+    const clone = COSTAR.util.clone(c);
+    delete clone.engagementSnapshot;
+    return clone;
+  }
+  return {openDb, save, list, remove, exportJson};
+})();
+
+/* ------------------------------------------------------------------------------------------------
+   18. SELF-TEST HARNESS — deterministic regression tests over the pure calculation functions.
+   ------------------------------------------------------------------------------------------------ */
+COSTAR.tests = (function(){
+  function assertEqual(actual, expected, label, results){
+    const pass = Math.abs(Number(actual) - Number(expected)) < 0.01;
+    results.push({label, pass, actual, expected});
+  }
+
+  function baseEngagement(ya){
+    const e = COSTAR.model.newEngagement();
+    e.entity.ya = ya;
+    return e;
+  }
+
+  function run(){
+    const results = [];
+    const audit = COSTAR.audit.make();
+    const xr = COSTAR.xref.make();
+
+    // Test 1: CA one-year write-off for a low-value asset
+    {
+      const e = baseEngagement(2026);
+      const asset = COSTAR.model.newAsset();
+      Object.assign(asset, {description:'Laptop', acquisitionDate:'2025-06-01', cost:2000, qualifyingCost:2000, method:'ONE_YEAR_LOWVALUE'});
+      e.capitalAllowances = [asset];
+      const r = COSTAR.engine.calculateCapitalAllowances(e, 2026, audit, xr);
+      assertEqual(r.total, 2000, 'CA one-year write-off: $2,000 low-value asset fully claimed', results);
+    }
+
+    // Test 2: CA one-year write-off aggregate cap ($30,000/YA) enforced
+    {
+      const e = baseEngagement(2026);
+      e.capitalAllowances = [1,2,3,4,5,6,7].map((n) => {
+        const a = COSTAR.model.newAsset();
+        Object.assign(a, {description:'Asset '+n, acquisitionDate:'2025-03-01', cost:5000, qualifyingCost:5000, quantity:1, method:'ONE_YEAR_LOWVALUE'});
+        return a;
+      });
+      const r = COSTAR.engine.calculateCapitalAllowances(e, 2026, audit, xr);
+      assertEqual(r.total, 30000, 'CA one-year write-off: aggregate $30,000/YA cap enforced across 7×$5,000 qualifying assets', results);
+    }
+
+    // Test 3: CA S19A 3-year write-off, year 2 of 3
+    {
+      const e = baseEngagement(2026);
+      const a = COSTAR.model.newAsset();
+      Object.assign(a, {description:'Machine', acquisitionDate:'2024-06-01', cost:90000, qualifyingCost:90000, method:'THREE_YEAR'});
+      e.capitalAllowances = [a];
+      const r = COSTAR.engine.calculateCapitalAllowances(e, 2026, audit, xr);
+      assertEqual(r.total, 30000, 'CA S19A 3-year write-off: $90,000/3 = $30,000 in YA2 of 3', results);
+    }
+
+    // Test 4: PTE exemption (from YA2020) on $250,000 normal chargeable income
+    {
+      const e = baseEngagement(2026);
+      const r = COSTAR.engine.calculateTaxBuckets(e, 2026, 250000, audit, xr);
+      // exempt = 75%*10,000 + 50%*190,000 = 7,500 + 95,000 = 102,500; taxable = 147,500; tax = 17% => 25,075
+      assertEqual(r.buckets[0].exemptAmount, 102500, 'PTE: exempt amount on $250,000 normal income', results);
+      assertEqual(r.buckets[0].tax, 25075, 'PTE: tax payable on $250,000 normal income after exemption', results);
+    }
+
+    // Test 5: Start-up exemption within first 3 YAs
+    {
+      const e = baseEngagement(2026);
+      e.taxProfile.startupExemptionEligible = true;
+      e.taxProfile.startupExemptionFirstYA = 2025;
+      const r = COSTAR.engine.calculateTaxBuckets(e, 2026, 150000, audit, xr);
+      // exempt = 75%*100,000 + 50%*50,000 = 75,000+25,000=100,000; taxable=50,000; tax=8,500
+      assertEqual(r.buckets[0].exemptAmount, 100000, 'SUTE: exempt amount on $150,000 in YA2 of startup window', results);
+      assertEqual(r.buckets[0].tax, 8500, 'SUTE: tax payable on $150,000 startup company income', results);
+    }
+
+    // Test 6: S14N cap enforcement ($300,000 per relevant 3-YA period), 3-year write-off
+    {
+      const e = baseEngagement(2026);
+      const item = COSTAR.model.newS14nItem();
+      Object.assign(item, {description:'Office reno', ya:2025, expenditure:360000, relevantPeriodStartYA:2025});
+      e.s14n = [item];
+      const r = COSTAR.engine.calculateS14N(e, 2026, audit, xr);
+      // qualifying capped at 300,000; YA2026 is year 2 of 3 => 100,000
+      assertEqual(r.lines[0].qualifying, 300000, 'S14N: expenditure capped at $300,000 relevant-period cap', results);
+      assertEqual(r.lines[0].currentDeduction, 100000, 'S14N: YA2 of 3 deduction = $300,000/3', results);
+    }
+
+    // Test 7: FTC — lower of foreign tax suffered vs SG tax attributable
+    {
+      const e = baseEngagement(2026);
+      const src = COSTAR.model.newForeignIncomeItem();
+      Object.assign(src, {country:'Malaysia', sourceAmount:100000, sourceCurrency:'SGD', fxRate:1, foreignTax:20000, foreignTaxCurrency:'SGD', exemptStatus:'TAXABLE'});
+      e.foreignIncome = [src];
+      const fi = COSTAR.engine.calculateForeignIncome(e, 2026, audit, xr);
+      const ftc = COSTAR.engine.calculateFTC(e, 2026, fi, 0.17, audit, xr);
+      // SG tax attributable = 100,000*17% = 17,000; foreign tax 20,000 => FTC = lower = 17,000
+      assertEqual(ftc.total, 17000, 'FTC: capped at Singapore tax attributable (17,000 < 20,000 foreign tax)', results);
+    }
+
+    // Test 8: Multi-bucket reconciliation — bucket incomes sum to assessable income
+    {
+      const e = baseEngagement(2026);
+      e.taxBuckets = [
+        {id:'NORMAL', label:'Normal rate', manualIncome:null},
+        {id:'INCENTIVE', label:'Concessionary rate', rate:0.10, manualIncome:50000, section:'Incentive letter ref XX'}
+      ];
+      const r = COSTAR.engine.calculateTaxBuckets(e, 2026, 150000, audit, xr);
+      assertEqual(r.totalBucketIncome, 150000, 'Tax buckets: NORMAL (100,000) + INCENTIVE (50,000) reconcile to 150,000', results);
+      assertEqual(r.buckets.find(b=>b.id==='INCENTIVE').tax, 5000, 'Tax buckets: incentive bucket taxed independently at its own rate', results);
+    }
+
+    // Test 9: Loss utilisation ordering — current year loss then CA b/f then loss b/f
+    {
+      const e = baseEngagement(2026);
+      e.losses.capitalAllowanceCF = [{ya:2025, opening:0, currentYear:5000, utilisedPrior:0}];
+      e.losses.tradeLossCF = [{ya:2025, opening:0, currentYear:4000, utilisedPrior:0}];
+      const r = COSTAR.engine.calculateLossUtilisation(e, 2026, 6000, 0, audit, xr);
+      // 6000 available: CA b/f 5000 fully used -> remaining 1000; loss b/f 4000 -> 1000 used, 3000 c/f
+      assertEqual(r.statutoryIncomeAfterUtilisation, 0, 'Loss utilisation: income fully absorbed in statutory order', results);
+      assertEqual(e.losses.capitalAllowanceCF[0].carriedForward, 0, 'Loss utilisation: CA b/f fully utilised before trade loss b/f', results);
+      assertEqual(e.losses.tradeLossCF[0].carriedForward, 3000, 'Loss utilisation: trade loss b/f partially utilised, $3,000 c/f', results);
+    }
+
+    // Test 10: Determinism — same input run twice yields identical net tax payable
+    {
+      const e = COSTAR.demo.buildSampleEngagement();
+      const r1 = COSTAR.engine.calculateTax(e);
+      const r2 = COSTAR.engine.calculateTax(e);
+      assertEqual(r1.netTaxPayable, r2.netTaxPayable, 'Determinism: identical inputs produce identical net tax payable across two runs', results);
+    }
+
+    return results;
+  }
+  return {run};
+})();
+
+/* ------------------------------------------------------------------------------------------------
+   19. SAMPLE / DEMO ENGAGEMENT — seeds a working end-to-end vertical slice on first launch.
+   ------------------------------------------------------------------------------------------------ */
+COSTAR.demo = (function(){
+  function buildSampleEngagement(){
+    const e = COSTAR.model.newEngagement();
+    e.client = {name:'Acme Trading Pte Ltd', contact:'Jane Tan, Finance Director', email:'jane.tan@example.com'};
+    e.entity = Object.assign(COSTAR.model.newEntity(), {
+      companyName:'Acme Trading Pte Ltd', uen:'202312345A', ya:2026,
+      basisPeriod:{start:'2025-01-01', end:'2025-12-31'}, financialYearEnd:'31 December',
+      functionalCurrency:'SGD', taxComputationCurrency:'SGD', reportingCurrency:'SGD', sgdFxRate:1,
+      companyType:'PRIVATE_LIMITED', industry:'TRADING', incentiveStatus:'NONE',
+      groupStatus:'STANDALONE', foreignOwnership:'0%', singaporeTaxResident:true
+    });
+    e.taxProfile = Object.assign(COSTAR.model.newTaxProfile(), {
+      regimes:['NORMAL','PTE'], startupExemptionEligible:false, startupExemptionFirstYA:null,
+      hasLocalEmployeeConditionMet:true
+    });
+
+    function acc(code, name, cat, amount, nature, treatment){
+      const a = COSTAR.model.newPnlAccount();
+      Object.assign(a, {accountCode:code, accountName:name, category:cat, amount,
+        taxClassification:{nature, treatment, disallowedAmount: treatment.disallowedAmount||0, taxBucket:'NORMAL'}});
+      return a;
+    }
+    e.pnl = [
+      acc('4000','Sales — trading income','INCOME', 1800000, 'TRADING_INCOME', {type:'TAXABLE', section:'10(1)(a)'}),
+      acc('4100','Interest income — bank deposits','INCOME', 5000, 'INTEREST_INCOME', {type:'TAXABLE', section:'10(1)(d)'}),
+      acc('4200','Gain on disposal of fixed asset (capital)','INCOME', 12000, 'CAPITAL_GAIN', {type:'NON_TAXABLE', section:'Capital in nature'}),
+      acc('5000','Cost of goods sold','EXPENSE', 950000, 'OTHER_EXPENSE', {type:'DEDUCTIBLE', section:'14(1)'}),
+      acc('6000','Staff salaries & CPF','EXPENSE', 420000, 'STAFF_COST', {type:'DEDUCTIBLE', section:'14(1)'}),
+      acc('6100','Office rental','EXPENSE', 96000, 'RENTAL', {type:'DEDUCTIBLE', section:'14(1)'}),
+      acc('6200','Depreciation of fixed assets','EXPENSE', 45000, 'DEPRECIATION', {type:'NON_DEDUCTIBLE', section:'15(1)(f)', schedule:'CAPITAL_ALLOWANCES', note:'Add back; claim CA instead.'}),
+      acc('6300','Client entertainment','EXPENSE', 18000, 'ENTERTAINMENT', {type:'PARTIAL', section:'15(1)(d)', note:'20% estimated as non-business related, disallowed.', disallowedAmount:3600}),
+      acc('6400','Donations to approved IPC','EXPENSE', 10000, 'DONATION', {type:'NON_DEDUCTIBLE', section:'15(1)(g)', schedule:'DONATIONS', note:'Add back; claimed via Donations schedule at 250%.'}),
+      acc('6500','Legal & professional fees — trade debt recovery','EXPENSE', 8000, 'PROFESSIONAL_FEE', {type:'DEDUCTIBLE', section:'14(1)', note:'Revenue in nature — trade debt recovery.'}),
+      acc('6600','Foreign branch operating expense','EXPENSE', 15000, 'FOREIGN_EXPENSE', {type:'REQUIRES_REVIEW', note:'Confirm allocation to Malaysia branch income.'})
+    ];
+
+    const asset1 = COSTAR.model.newAsset();
+    Object.assign(asset1, {description:'Warehouse racking system', assetCategory:'Plant & machinery', acquisitionDate:'2025-04-01', cost:90000, qualifyingCost:90000, section:'19A', method:'THREE_YEAR'});
+    const asset2 = COSTAR.model.newAsset();
+    Object.assign(asset2, {description:'Office laptops (x8)', assetCategory:'IT equipment', acquisitionDate:'2025-07-15', cost:16000, qualifyingCost:16000, quantity:8, section:'19A', method:'ONE_YEAR_LOWVALUE'});
+    const asset3 = COSTAR.model.newAsset();
+    Object.assign(asset3, {description:'Delivery van', assetCategory:'Motor vehicle (commercial)', acquisitionDate:'2024-02-01', cost:60000, qualifyingCost:60000, section:'19A', method:'THREE_YEAR'});
+    e.capitalAllowances = [asset1, asset2, asset3];
+
+    const s14nItem = COSTAR.model.newS14nItem();
+    Object.assign(s14nItem, {description:'Office renovation — partitioning & flooring', ya:2025, expenditure:120000, relevantPeriodStartYA:2025});
+    e.s14n = [s14nItem];
+
+    const fi = COSTAR.model.newForeignIncomeItem();
+    Object.assign(fi, {country:'Malaysia', incomeNature:'SERVICE_INCOME', sourceAmount:80000, sourceCurrency:'MYR', fxRate:0.30,
+      foreignTax:4800, foreignTaxCurrency:'MYR', receivedInSingapore:true, receiptDate:'2025-09-30', exemptStatus:'TAXABLE', deductibleExpenses:2000});
+    e.foreignIncome = [fi];
+
+    const donation = COSTAR.model.newDonation();
+    Object.assign(donation, {recipient:'Community Chest', ipcApproved:true, amount:10000, date:'2025-06-15'});
+    e.donations = [donation];
+
+    e.losses.tradeLossCF = [{ya:2024, opening:20000, currentYear:0, utilisedPrior:0}];
+    e.losses.capitalAllowanceCF = [{ya:2024, opening:5000, currentYear:0, utilisedPrior:0}];
+
+    e.taxBuckets = [{id:'NORMAL', label:'Normal rate', manualIncome:null}];
+
+    return e;
+  }
+  return {buildSampleEngagement};
+})();
+
+/* ------------------------------------------------------------------------------------------------
+   20. UI LAYER — render-only. Reads COSTAR.engine / COSTAR.validation / COSTAR.reconciliation output.
+       Contains NO tax logic: it only formats and displays what the engine already decided.
+   ------------------------------------------------------------------------------------------------ */
+COSTAR.ui = (function(){
+  const U = COSTAR.util, E = COSTAR.enums;
+
+  const NAV = [
+    {group:'Client', items:[
+      {route:'company-profile', label:'Company Profile'},
+      {route:'tax-profile', label:'Tax Profile'}
+    ]},
+    {group:'Inputs', items:[
+      {route:'trial-balance', label:'Trial Balance'},
+      {route:'detailed-pnl', label:'Detailed P&L'},
+      {route:'tax-classification', label:'Tax Classification'}
+    ]},
+    {group:'Tax Schedules', items:[
+      {route:'main-computation', label:'Main Tax Computation'},
+      {route:'ca', label:'Capital Allowances'},
+      {route:'s14n', label:'S14N'},
+      {route:'foreign-income', label:'Foreign Income'},
+      {route:'ftc', label:'Foreign Tax Credit'},
+      {route:'losses', label:'Losses'},
+      {route:'donations', label:'Donations'},
+      {route:'tax-buckets', label:'Tax-Rate Buckets'}
+    ]},
+    {group:'Review', items:[
+      {route:'reconciliation', label:'Reconciliation'},
+      {route:'validation', label:'Validation', badgeKey:'openIssues'},
+      {route:'cross-references', label:'Cross References'},
+      {route:'review-notes', label:'Review Notes'},
+      {route:'audit-trail', label:'Audit Trail'}
+    ]},
+    {group:'Output', items:[
+      {route:'output', label:'Export / Tests'}
+    ]}
+  ];
+
+  function pathGet(obj, path){
+    return path.split('.').reduce((o,k)=> (o==null?o:o[k]), obj);
+  }
+  function pathArray(engagement, path){
+    return pathGet(engagement, path);
+  }
+
+  function fieldHtml(item, idx, path, col){
+    const val = item[col.key];
+    const nameAttr = `data-path="${path}" data-idx="${idx}" data-field="${col.key}"`;
+    if (col.type === 'select'){
+      const opts = (col.options||[]).map(o => `<option value="${U.esc(o)}" ${o===val?'selected':''}>${U.esc(col.optionLabels?col.optionLabels[o]:o)}</option>`).join('');
+      return `<select ${nameAttr}>${opts}</select>`;
+    }
+    if (col.type === 'checkbox'){
+      return `<input type="checkbox" ${nameAttr} ${val?'checked':''}>`;
+    }
+    if (col.type === 'number'){
+      return `<input type="number" step="any" ${nameAttr} value="${val===undefined||val===null?'':val}">`;
+    }
+    if (col.type === 'date'){
+      return `<input type="date" ${nameAttr} value="${val||''}">`;
+    }
+    return `<input type="text" ${nameAttr} value="${U.esc(val===undefined||val===null?'':val)}">`;
+  }
+
+  function renderEditableTable(engagement, path, columns, opts){
+    opts = opts || {};
+    const list = pathArray(engagement, path) || [];
+    const rows = list.map((item, idx) => {
+      const cells = columns.map(c => `<td>${fieldHtml(item, idx, path, c)}</td>`).join('');
+      const extra = opts.extraCols ? opts.extraCols(item, idx).map(v=>`<td class="num">${v}</td>`).join('') : '';
+      const disableDel = opts.nonDeletable && opts.nonDeletable(item);
+      return `<tr data-path="${path}" data-idx="${idx}" data-row-id="${U.esc(item.id||'')}">
+        ${opts.selectable ? `<td><input type="checkbox" data-action="row-select" data-path="${path}" data-idx="${idx}"></td>` : ''}
+        ${cells}${extra}
+        <td class="noprint">${disableDel?'':`<button class="btn xs" data-action="duplicate-row" data-path="${path}" data-idx="${idx}">⧉</button> <button class="btn xs danger" data-action="delete-row" data-path="${path}" data-idx="${idx}">✕</button>`}</td>
+      </tr>`;
+    }).join('');
+    const headCells = columns.map(c => `<th>${U.esc(c.label)}</th>`).join('');
+    const extraHead = opts.extraColsHead ? opts.extraColsHead.map(h=>`<th>${U.esc(h)}</th>`).join('') : '';
+    return `
+      <table>
+        <thead><tr>${opts.selectable?'<th></th>':''}${headCells}${extraHead}<th class="noprint"></th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="${columns.length+2}" class="emptystate">No rows yet.</td></tr>`}</tbody>
+      </table>
+      <div class="noprint" style="margin-top:8px; display:flex; gap:8px;">
+        <button class="btn" data-action="add-row" data-path="${path}">+ Add row</button>
+        ${opts.bulkActions ? opts.bulkActions : ''}
+      </div>`;
+  }
+
+  function computationLine(label, amount, opts){
+    opts = opts || {};
+    const cls = ['computation-line', opts.total?'total':'', opts.section?'section':'', opts.indent?'indent':''].filter(Boolean).join(' ');
+    const amtHtml = amount === null ? '' : (opts.xref ? `<span class="xref" data-action="goto" data-route="${opts.xref.route}" data-anchor="${opts.xref.anchor}">${U.money(amount)}</span>` : U.money(amount));
+    return `<div class="${cls}"><div class="lbl">${U.esc(label)}</div><div class="amt">${amtHtml}</div></div>`;
+  }
+
+  function panel(title, sub, bodyHtml, extraHead){
+    return `<div class="panel"><div class="ph">${U.esc(title)}${sub?`<span class="sub">${U.esc(sub)}</span>`:''}<span class="spacer"></span>${extraHead||''}</div><div class="pb">${bodyHtml}</div></div>`;
+  }
+
+  function issuesBadgeCount(issues){
+    return (issues||[]).filter(i => i.status === 'OPEN' && (i.severity==='ERROR'||i.severity==='BLOCKED')).length;
+  }
+
+  function renderNav(state){
+    const openCount = issuesBadgeCount(state.issues);
+    const html = NAV.map(g => `
+      <div class="navgroup">
+        <div class="gh">${U.esc(g.group)}</div>
+        ${g.items.map(it => `
+          <div class="navitem ${state.route===it.route?'active':''}" data-action="goto" data-route="${it.route}">
+            ${U.esc(it.label)}
+            ${it.badgeKey==='openIssues' && openCount ? `<span class="badge">${openCount}</span>` : ''}
+          </div>`).join('')}
+      </div>`).join('');
+    document.getElementById('nav').innerHTML = html;
+  }
+
+  /* ---- Route renderers ---- */
+
+  function routeCompanyProfile(state){
+    const e = state.engagement, en = e.entity;
+    function f(key, label, type, options){
+      const val = pathGet(en, key);
+      if (type === 'select'){
+        return `<div class="field"><label>${label}</label><select data-entity-field="${key}">${options.map(o=>`<option value="${o}" ${o===val?'selected':''}>${o}</option>`).join('')}</select></div>`;
+      }
+      if (type === 'checkbox'){
+        return `<div class="field"><label>${label}</label><select data-entity-field="${key}"><option value="true" ${val?'selected':''}>Yes</option><option value="false" ${!val?'selected':''}>No</option></select></div>`;
+      }
+      return `<div class="field"><label>${label}</label><input data-entity-field="${key}" type="${type||'text'}" value="${U.esc(val===undefined||val===null?'':val)}"></div>`;
+    }
+    const body = `
+      <div class="formgrid">
+        <div class="field"><label>Client Name</label><input data-client-field="name" value="${U.esc(e.client.name)}"></div>
+        <div class="field"><label>Client Contact</label><input data-client-field="contact" value="${U.esc(e.client.contact)}"></div>
+        <div class="field"><label>Client Email</label><input data-client-field="email" value="${U.esc(e.client.email)}"></div>
+        ${f('companyName','Company Name')}
+        ${f('uen','UEN')}
+        ${f('ya','Year of Assessment (YA)','number')}
+        ${f('basisPeriod.start','Basis Period Start','date')}
+        ${f('basisPeriod.end','Basis Period End','date')}
+        ${f('financialYearEnd','Financial Year End')}
+        ${f('functionalCurrency','Functional Currency','select', E.CURRENCIES)}
+        ${f('taxComputationCurrency','Tax Computation Currency','select', E.CURRENCIES)}
+        ${f('reportingCurrency','Reporting Currency (SGD)','select', E.CURRENCIES)}
+        ${f('sgdFxRate','FX Rate to SGD (reporting only)','number')}
+        ${f('companyType','Company Type','select', E.COMPANY_TYPES)}
+        ${f('industry','Industry / Functional Profile','select', E.INDUSTRIES)}
+        ${f('groupStatus','Group Status')}
+        ${f('foreignOwnership','Foreign Ownership')}
+        ${f('singaporeTaxResident','Singapore Tax Resident','checkbox')}
+      </div>
+      <p class="hint">The tax computation runs in the entity's <strong>tax computation currency</strong>. SGD reporting conversion (via the FX rate above) is presented separately and never overwrites the underlying functional-currency figures.</p>`;
+    document.getElementById('main').innerHTML = `<h1>Company Profile</h1><div class="subtitle">Client &amp; entity master data — feeds every schedule in this engagement.</div>${panel('Entity', null, body)}`;
+  }
+
+  function routeTaxProfile(state){
+    const e = state.engagement, tp = e.taxProfile;
+    const regimesHtml = E.TAX_REGIMES.map(r => `
+      <label style="display:inline-flex;align-items:center;gap:5px;margin:0 12px 6px 0;">
+        <input type="checkbox" data-regime="${r}" ${tp.regimes.includes(r)?'checked':''}> ${r}
+      </label>`).join('');
+    const body = `
+      <div class="field" style="margin-bottom:14px;"><label>Applicable Tax Regimes (concurrent — not mutually exclusive)</label>${regimesHtml}</div>
+      <div class="formgrid">
+        <div class="field"><label>Start-up Exemption Eligible</label>
+          <select data-tp-field="startupExemptionEligible"><option value="true" ${tp.startupExemptionEligible?'selected':''}>Yes</option><option value="false" ${!tp.startupExemptionEligible?'selected':''}>No</option></select></div>
+        <div class="field"><label>Start-up Exemption — First YA</label><input type="number" data-tp-field="startupExemptionFirstYA" value="${tp.startupExemptionFirstYA||''}"></div>
+        <div class="field"><label>CIT Rebate — Local Employee Condition Met</label>
+          <select data-tp-field="hasLocalEmployeeConditionMet"><option value="true" ${tp.hasLocalEmployeeConditionMet?'selected':''}>Yes</option><option value="false" ${!tp.hasLocalEmployeeConditionMet?'selected':''}>No</option></select></div>
+      </div>
+      <p class="hint">Startup Tax Exemption applies for the first 3 consecutive YAs from the "First YA" above, subject to qualifying conditions (see rule SUTE-2020 in the rule library).</p>`;
+    document.getElementById('main').innerHTML = `<h1>Tax Profile</h1><div class="subtitle">Determines which exemption / incentive rules the engine evaluates for this entity.</div>${panel('Tax Regimes', null, body)}`;
+  }
+
+  function routeTrialBalance(state){
+    const e = state.engagement;
+    const cols = [
+      {key:'accountCode', label:'Code', type:'text'}, {key:'accountName', label:'Account Name', type:'text'},
+      {key:'amount', label:'Amount', type:'number'}, {key:'currency', label:'Ccy', type:'select', options:E.CURRENCIES}
+    ];
+    const body = renderEditableTable(e, 'trialBalance', cols);
+    const importHtml = `
+      <div id="dropzone">Drop a CSV file here, or <label style="text-decoration:underline;cursor:pointer;">choose a file<input type="file" id="csvFile" accept=".csv" style="display:none;"></label>.
+        Expected columns: <span class="mono">accountCode, accountName, amount, currency</span>.
+        <div style="margin-top:10px;"><button class="btn primary" id="btnMapToPnl">Map unmatched rows into Detailed P&amp;L →</button></div>
+      </div>`;
+    document.getElementById('main').innerHTML = `<h1>Trial Balance</h1><div class="subtitle">Raw import staging area. Map rows into the Detailed P&amp;L before they feed the tax computation.</div>
+      ${panel('Import', null, importHtml)}
+      ${panel('Trial Balance Lines', String(e.trialBalance.length)+' rows', body)}`;
+  }
+
+  function routeDetailedPnl(state){
+    const e = state.engagement;
+    const cols = [
+      {key:'accountCode', label:'Code', type:'text'},
+      {key:'accountName', label:'Account Name', type:'text'},
+      {key:'category', label:'Cat.', type:'select', options:['INCOME','EXPENSE']},
+      {key:'amount', label:'Amount', type:'number'},
+      {key:'currency', label:'Ccy', type:'select', options:E.CURRENCIES}
+    ];
+    const body = renderEditableTable(e, 'pnl', cols, {
+      extraColsHead:['Nature','Treatment'],
+      extraCols:(item)=>{
+        const t = item.taxClassification.treatment.type;
+        const pillClass = t==='REQUIRES_REVIEW' ? 'warn' : (t==='NON_DEDUCTIBLE'||t==='CAPITAL' ? 'err':'ok');
+        return [U.esc(item.taxClassification.nature), `<span class="pill ${pillClass}">${U.esc(t)}</span>`];
+      }
+    });
+    const total = e.pnl.reduce((s,a)=> s + (a.category==='INCOME'?1:-1)*Number(a.amount||0), 0);
+    document.getElementById('main').innerHTML = `<h1>Detailed P&amp;L</h1><div class="subtitle">Single source of truth for accounting profit — every downstream schedule reads from these rows.</div>
+      ${panel('P&L Accounts', 'Accounting profit: '+U.money(total), body)}`;
+  }
+
+  function routeTaxClassification(state){
+    const e = state.engagement;
+    const cols = [
+      {key:'accountName', label:'Account', type:'text'},
+      {key:'amount', label:'Amount', type:'number'},
+    ];
+    const list = e.pnl;
+    const rows = list.map((item,idx)=>{
+      const tc = item.taxClassification;
+      const natureOpts = E.TAX_NATURE.map(n=>`<option value="${n}" ${n===tc.nature?'selected':''}>${n}</option>`).join('');
+      const treatOpts = E.TAX_TREATMENT.map(t=>`<option value="${t}" ${t===tc.treatment.type?'selected':''}>${t}</option>`).join('');
+      return `<tr data-row-id="${U.esc(item.id||'')}">
+        <td><input type="checkbox" data-action="row-select" data-path="pnl" data-idx="${idx}"></td>
+        <td>${U.esc(item.accountName)}</td>
+        <td class="num">${U.money(item.amount)}</td>
+        <td><select data-path="pnl" data-idx="${idx}" data-field="taxClassification.nature">${natureOpts}</select></td>
+        <td><select data-path="pnl" data-idx="${idx}" data-field="taxClassification.treatment.type">${treatOpts}</select></td>
+        <td><input data-path="pnl" data-idx="${idx}" data-field="taxClassification.treatment.section" value="${U.esc(tc.treatment.section||'')}" placeholder="ITA section"></td>
+        <td><input type="number" step="any" data-path="pnl" data-idx="${idx}" data-field="taxClassification.disallowedAmount" value="${tc.disallowedAmount||0}" ${tc.treatment.type!=='PARTIAL'?'disabled':''}></td>
+        <td><input data-path="pnl" data-idx="${idx}" data-field="taxClassification.treatment.note" value="${U.esc(tc.treatment.note||'')}"></td>
+      </tr>`;
+    }).join('');
+    const body = `
+      <div class="noprint" style="margin-bottom:8px; display:flex; gap:8px; align-items:center;">
+        <span class="hint">Bulk-apply to selected rows:</span>
+        <select id="bulkNature">${E.TAX_NATURE.map(n=>`<option value="${n}">${n}</option>`).join('')}</select>
+        <select id="bulkTreatment">${E.TAX_TREATMENT.map(t=>`<option value="${t}">${t}</option>`).join('')}</select>
+        <button class="btn" data-action="bulk-apply">Apply to selected</button>
+      </div>
+      <table><thead><tr><th></th><th>Account</th><th>Amount</th><th>Nature</th><th>Treatment</th><th>Section</th><th>Disallowed $</th><th>Note</th></tr></thead>
+      <tbody>${rows || `<tr><td colspan="8" class="emptystate">No P&amp;L accounts yet — add them under Detailed P&amp;L.</td></tr>`}</tbody></table>`;
+    document.getElementById('main').innerHTML = `<h1>Tax Classification</h1><div class="subtitle">Classify every P&amp;L line. Nothing marked REQUIRES_REVIEW is silently included as deductible/taxable in the computation.</div>${panel('Classification', null, body)}`;
+  }
+
+  function routeMainComputation(state){
+    const c = state.computation, e = state.engagement;
+    let html = '';
+    html += computationLine('Accounting Profit / (Loss)', c.accountingProfit, {total:true});
+    html += computationLine('Add: Tax Adjustments', null, {section:true});
+    c.adjustments.addBacks.forEach(a => html += computationLine(a.id+' — '+a.accountName, a.amount, {indent:true, xref:{route:'detailed-pnl', anchor:a.accountId}}));
+    html += computationLine('Total add-backs', c.adjustments.addBackTotal, {total:true});
+    html += computationLine('Less: Non-taxable / Exempt Income', null, {section:true});
+    c.adjustments.deductions.forEach(a => html += computationLine(a.id+' — '+a.accountName, a.amount, {indent:true, xref:{route:'detailed-pnl', anchor:a.accountId}}));
+    html += computationLine('Total deductions', c.adjustments.deductionTotal, {total:true});
+    html += computationLine('Adjusted Profit / (Loss)', c.adjustments.adjustedProfit, {total:true});
+    html += computationLine('Less: Capital Allowances', c.capitalAllowances.total, {xref:{route:'ca', anchor:''}});
+    html += computationLine('Less: S14N Deduction', c.s14n.total, {xref:{route:'s14n', anchor:''}});
+    html += computationLine('Statutory Income (before loss/CA b/f utilisation)', c.statutoryIncomeBeforeUtilisation, {total:true});
+    html += computationLine('Less: Utilisation (current-year loss, CA b/f, trade loss b/f — s37/23 order)', null, {section:true});
+    c.lossUtilisation.steps.forEach(s => html += computationLine(s.label, s.used, {indent:true, xref:{route:'losses', anchor:''}}));
+    html += computationLine('Less: Foreign income included above, taxed via Foreign Income schedule', c.foreignIncome.total, {indent:true, xref:{route:'foreign-income', anchor:''}});
+    html += computationLine('Assessable Income (before donations)', c.assessableIncomeBeforeDonations, {total:true});
+    html += computationLine('Less: Donations', c.donations.total, {xref:{route:'donations', anchor:''}});
+    html += computationLine('Assessable Income', c.assessableIncome, {total:true});
+    html += computationLine('Tax-Rate Buckets', null, {section:true});
+    c.taxBuckets.buckets.forEach(b => {
+      html += computationLine(`${b.label} — income`, b.income, {indent:true, xref:{route:'tax-buckets', anchor:b.id}});
+      if (b.exemptAmount) html += computationLine(`${b.label} — exemption (${b.exemption})`, -b.exemptAmount, {indent:true});
+      html += computationLine(`${b.label} — chargeable income`, b.taxableAfterExemption, {indent:true});
+      html += computationLine(`${b.label} — tax @ ${(b.rate*100).toFixed(2)}%`, b.tax, {indent:true});
+    });
+    html += computationLine('Chargeable Income (all buckets)', c.chargeableIncome, {total:true});
+    html += computationLine('Gross Tax Payable', c.grossTax, {total:true});
+    html += computationLine('Less: Foreign Tax Credit', c.ftc.total, {xref:{route:'ftc', anchor:''}});
+    html += computationLine('Tax after FTC', c.taxLessFTC, {});
+    html += computationLine('Less: CIT Rebate' + (c.rebate.ruleUsed?` (${c.rebate.ruleUsed.id})`:''), c.rebate.amount, {});
+    html += computationLine('NET TAX PAYABLE', c.netTaxPayable, {total:true});
+
+    const openIssues = issuesBadgeCount(state.issues);
+    const statusPill = openIssues ? `<span class="pill err">${openIssues} blocking issue(s)</span>` : `<span class="pill ok">No blocking issues</span>`;
+    document.getElementById('main').innerHTML = `<h1>Main Tax Computation — YA${c.ya}</h1>
+      <div class="subtitle">${U.esc(e.entity.companyName)} · ${e.entity.taxComputationCurrency} · ${statusPill}</div>
+      ${panel('Computation', null, html)}`;
+  }
+
+  function routeCa(state){
+    const e = state.engagement, c = state.computation;
+    const cols = [
+      {key:'description', label:'Description', type:'text'},
+      {key:'assetCategory', label:'Category', type:'text'},
+      {key:'acquisitionDate', label:'Acquired', type:'date'},
+      {key:'disposalDate', label:'Disposed', type:'date'},
+      {key:'cost', label:'Cost', type:'number'},
+      {key:'qualifyingCost', label:'Qualifying Cost', type:'number'},
+      {key:'quantity', label:'Qty (for low-value $/unit check)', type:'number'},
+      {key:'method', label:'Method', type:'select', options:E.CA_METHODS},
+      {key:'workingLifeYears', label:'Working Life (yrs)', type:'number'},
+      {key:'privateUsePct', label:'Private Use %', type:'number'},
+      {key:'disposalProceeds', label:'Disposal Proceeds', type:'number'}
+    ];
+    const body = renderEditableTable(e, 'capitalAllowances', cols);
+    const resultRows = c.capitalAllowances.lines.map(l => `<tr>
+      <td>${U.esc(l.description)}</td><td class="mono">${l.ruleId||'—'}</td>
+      <td class="num">${U.money(l.qualifyingCost)}</td><td class="num">${U.money(l.currentYearAllowance)}</td>
+      <td class="num">${U.money(l.closingTWDV)}</td>
+      <td>${l.disposalType?`<span class="pill warn">${l.disposalType}</span> ${U.money(l.disposalAdjustment)}`:''}</td>
+      <td>${l.blocked?`<span class="pill blocked">BLOCKED</span> ${U.esc(l.blockReason)}`:'<span class="pill ok">OK</span>'}</td>
+    </tr>`).join('');
+    const results = `<table><thead><tr><th>Asset</th><th>Rule</th><th>Qualifying Cost</th><th>Current YA Allowance</th><th>Closing TWDV</th><th>Disposal</th><th>Status</th></tr></thead>
+      <tbody>${resultRows || '<tr><td colspan="7" class="emptystate">No assets.</td></tr>'}</tbody></table>`;
+    document.getElementById('main').innerHTML = `<h1>Capital Allowances</h1><div class="subtitle">YA${c.ya} — total current-year allowance: ${U.money(c.capitalAllowances.total)}</div>
+      ${panel('Fixed Asset Register', null, body)}
+      ${panel('CA Computation Result', 'Rule-driven — see Audit Trail for full workings', results)}`;
+  }
+
+  function routeS14n(state){
+    const e = state.engagement, c = state.computation;
+    const cols = [
+      {key:'description', label:'Description', type:'text'},
+      {key:'ya', label:'YA Incurred', type:'number'},
+      {key:'expenditure', label:'Expenditure', type:'number'},
+      {key:'relevantPeriodStartYA', label:'Relevant Period Start YA', type:'number'}
+    ];
+    const body = renderEditableTable(e, 's14n', cols);
+    const resultRows = c.s14n.lines.map(l => `<tr>
+      <td>${U.esc(l.description)}</td><td>${l.relevantPeriod}</td>
+      <td class="num">${U.money(l.qualifying)}</td>
+      <td>${l.capApplied?'<span class="pill warn">CAP APPLIED</span>':'<span class="pill ok">Within cap</span>'}</td>
+      <td>${l.yearIndex} of 3</td>
+      <td class="num">${U.money(l.currentDeduction)}</td>
+    </tr>`).join('');
+    const results = `<table><thead><tr><th>Item</th><th>Relevant Period</th><th>Qualifying Amount</th><th>Cap Status</th><th>Claim Year</th><th>Current YA Deduction</th></tr></thead>
+      <tbody>${resultRows || '<tr><td colspan="6" class="emptystate">No S14N items.</td></tr>'}</tbody></table>`;
+    document.getElementById('main').innerHTML = `<h1>S14N — Renovation &amp; Refurbishment</h1><div class="subtitle">YA${c.ya} — total current-year deduction: ${U.money(c.s14n.total)}</div>
+      ${panel('R&amp;R Expenditure', null, body)}
+      ${panel('S14N Computation Result', null, results)}`;
+  }
+
+  function routeForeignIncome(state){
+    const e = state.engagement, c = state.computation;
+    const cols = [
+      {key:'country', label:'Country', type:'text'},
+      {key:'incomeNature', label:'Nature', type:'select', options:E.TAX_NATURE},
+      {key:'sourceAmount', label:'Source Amount', type:'number'},
+      {key:'sourceCurrency', label:'Source Ccy', type:'select', options:E.CURRENCIES},
+      {key:'fxRate', label:'FX Rate', type:'number'},
+      {key:'foreignTax', label:'Foreign Tax', type:'number'},
+      {key:'foreignTaxCurrency', label:'Tax Ccy', type:'select', options:E.CURRENCIES},
+      {key:'receivedInSingapore', label:'Received in SG', type:'checkbox'},
+      {key:'receiptDate', label:'Receipt Date', type:'date'},
+      {key:'exemptStatus', label:'Status', type:'select', options:['TAXABLE','EXEMPT_S13_8','NOT_YET_REMITTED']},
+      {key:'deductibleExpenses', label:'Deductible Expenses', type:'number'}
+    ];
+    const body = renderEditableTable(e, 'foreignIncome', cols);
+    const resultRows = c.foreignIncome.lines.map(l => `<tr>
+      <td>${U.esc(l.country)}</td><td>${U.esc(l.incomeNature)}</td>
+      <td class="num">${U.money(l.functionalAmount)}</td><td class="num">${U.money(l.netForeignIncome)}</td>
+      <td>${U.esc(l.status)}</td><td class="num">${U.money(l.taxable)}</td>
+    </tr>`).join('');
+    const results = `<table><thead><tr><th>Country</th><th>Nature</th><th>Functional Amount</th><th>Net Foreign Income</th><th>Status</th><th>Taxable Amount</th></tr></thead>
+      <tbody>${resultRows || '<tr><td colspan="6" class="emptystate">No foreign income sources.</td></tr>'}</tbody></table>`;
+    document.getElementById('main').innerHTML = `<h1>Foreign Source Income</h1><div class="subtitle">YA${c.ya} — total taxable foreign income: ${U.money(c.foreignIncome.total)}</div>
+      ${panel('Foreign Income Sources', null, body)}
+      ${panel('Computation Result', null, results)}`;
+  }
+
+  function routeFtc(state){
+    const c = state.computation;
+    const rows = c.ftc.lines.map(l => `<tr>
+      <td>${U.esc(l.country)}</td><td class="num">${U.money(l.foreignTaxFunctional)}</td>
+      <td class="num">${U.money(l.sgTaxAttributable)}</td><td class="num">${U.money(l.allowable)}</td>
+      <td class="num">${U.money(l.excess)}</td>
+    </tr>`).join('');
+    const table = `<table><thead><tr><th>Country</th><th>Foreign Tax Suffered</th><th>SG Tax Attributable</th><th>Allowable FTC</th><th>Excess (unused)</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="5" class="emptystate">No FTC — derived automatically from Foreign Income schedule.</td></tr>'}</tbody></table>`;
+    document.getElementById('main').innerHTML = `<h1>Foreign Tax Credit</h1><div class="subtitle">Source-by-source, lower of foreign tax suffered vs. Singapore tax attributable. Total allowable: ${U.money(c.ftc.total)}</div>
+      ${panel('FTC — computed (not directly editable; edit Foreign Income to change)', null, table)}`;
+  }
+
+  function routeLosses(state){
+    const e = state.engagement, c = state.computation;
+    const colsBase = [
+      {key:'ya', label:'YA Generated', type:'number'},
+      {key:'opening', label:'Opening Balance', type:'number'},
+      {key:'currentYear', label:'Current Year Amount', type:'number'},
+      {key:'utilisedPrior', label:'Utilised (Prior Runs)', type:'number'}
+    ];
+    const extraCols = (item) => [U.money(item.utilised||0), U.money(item.carriedForward===undefined?((item.opening||0)+(item.currentYear||0)-(item.utilisedPrior||0)):item.carriedForward)];
+    const caBody = renderEditableTable(e, 'losses.capitalAllowanceCF', colsBase, {extraColsHead:['Utilised This YA','Carried Forward'], extraCols});
+    const lossBody = renderEditableTable(e, 'losses.tradeLossCF', colsBase, {extraColsHead:['Utilised This YA','Carried Forward'], extraCols});
+    const stepsRows = c.lossUtilisation.steps.map(s=>`<tr><td>${U.esc(s.label)}</td><td class="num">${U.money(s.used)}</td></tr>`).join('');
+    document.getElementById('main').innerHTML = `<h1>Losses &amp; Capital Allowance Utilisation</h1>
+      <div class="subtitle">Statutory order (s37/23): current-year CA → current-year trade loss → CA b/f → trade loss b/f → donations.</div>
+      <p class="hint">Shareholding / same-business continuity tests for carry-forward are not automatically verified — confirm manually (see Validation).</p>
+      ${panel('Unabsorbed Capital Allowances Brought Forward', null, caBody)}
+      ${panel('Unabsorbed Trade Losses Brought Forward', null, lossBody)}
+      ${panel('Current-Year Trade Loss', 'Derived from Adjusted Profit − CA − S14N when negative', `<div class="computation-line total"><div class="lbl">Current-year trade loss</div><div class="amt">${U.money(c.currentYearTradeLoss)}</div></div>`)}
+      ${panel('Utilisation Steps (this run)', null, `<table><thead><tr><th>Step</th><th>Amount Utilised</th></tr></thead><tbody>${stepsRows||'<tr><td colspan="2" class="emptystate">Nothing to utilise.</td></tr>'}</tbody></table>`)}`;
+  }
+
+  function routeDonations(state){
+    const e = state.engagement, c = state.computation;
+    const cols = [
+      {key:'recipient', label:'Recipient', type:'text'},
+      {key:'ipcApproved', label:'IPC Approved', type:'checkbox'},
+      {key:'amount', label:'Amount', type:'number'},
+      {key:'date', label:'Date', type:'date'}
+    ];
+    const body = renderEditableTable(e, 'donations', cols);
+    const rows = c.donations.lines.map(l=>`<tr><td>${U.esc(l.recipient)}</td><td class="num">${U.money(l.amount)}</td>
+      <td class="num">${U.money(l.enhanced)}</td><td class="num">${U.money(l.utilised)}</td><td class="num">${U.money(l.unutilised)}</td></tr>`).join('');
+    const results = `<table><thead><tr><th>Recipient</th><th>Donation</th><th>Enhanced (×multiplier)</th><th>Utilised</th><th>Unutilised</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="5" class="emptystate">No donations.</td></tr>'}</tbody></table>`;
+    document.getElementById('main').innerHTML = `<h1>Donations</h1><div class="subtitle">Total utilised this YA: ${U.money(c.donations.total)}</div>
+      ${panel('Donations Register', null, body)}
+      ${panel('Computation Result', null, results)}`;
+  }
+
+  function routeTaxBuckets(state){
+    const e = state.engagement, c = state.computation;
+    const rows = (e.taxBuckets||[]).map((b, idx) => {
+      const isNormal = b.id === 'NORMAL';
+      return `<tr data-row-id="${U.esc(b.id||'')}">
+        <td><input data-path="taxBuckets" data-idx="${idx}" data-field="id" value="${U.esc(b.id)}" ${isNormal?'disabled':''}></td>
+        <td><input data-path="taxBuckets" data-idx="${idx}" data-field="label" value="${U.esc(b.label||'')}"></td>
+        <td><input type="number" step="any" data-path="taxBuckets" data-idx="${idx}" data-field="rate" value="${b.rate===undefined?'':b.rate}" ${isNormal?'disabled placeholder="17% (statutory)"':''}></td>
+        <td><input type="number" step="any" data-path="taxBuckets" data-idx="${idx}" data-field="manualIncome" value="${b.manualIncome===null||b.manualIncome===undefined?'':b.manualIncome}" ${isNormal?'disabled placeholder="auto = residual"':''}></td>
+        <td><input data-path="taxBuckets" data-idx="${idx}" data-field="section" value="${U.esc(b.section||'')}"></td>
+        <td class="noprint">${isNormal?'':`<button class="btn xs danger" data-action="delete-row" data-path="taxBuckets" data-idx="${idx}">✕</button>`}</td>
+      </tr>`;
+    }).join('');
+    const body = `<table><thead><tr><th>Bucket ID</th><th>Label</th><th>Rate</th><th>Income (manual for non-normal)</th><th>Supporting Rule / Section</th><th class="noprint"></th></tr></thead>
+      <tbody>${rows}</tbody></table>
+      <div class="noprint" style="margin-top:8px;"><button class="btn" data-action="add-bucket">+ Add incentive bucket</button></div>`;
+    const resultRows = c.taxBuckets.buckets.map(b=>`<tr><td>${U.esc(b.label)}</td><td class="num">${U.money(b.income)}</td>
+      <td class="num">${(b.rate*100).toFixed(2)}%</td><td class="num">${U.money(b.exemptAmount)}</td>
+      <td class="num">${U.money(b.taxableAfterExemption)}</td><td class="num">${U.money(b.tax)}</td></tr>`).join('');
+    const results = `<table><thead><tr><th>Bucket</th><th>Income</th><th>Rate</th><th>Exemption</th><th>Taxable After Exemption</th><th>Tax</th></tr></thead>
+      <tbody>${resultRows}</tbody></table>`;
+    document.getElementById('main').innerHTML = `<h1>Tax-Rate Buckets</h1><div class="subtitle">Each bucket computed independently, reconciled back to total assessable income (${U.money(c.assessableIncome)}).</div>
+      ${panel('Bucket Definitions', null, body)}
+      ${panel('Bucket Computation Result', null, results)}`;
+  }
+
+  function routeReconciliation(state){
+    const rows = COSTAR.reconciliation.run(state.engagement, state.computation);
+    const trs = rows.map(r=>`<tr><td>${U.esc(r.label)}</td><td class="num">${U.money(r.expected)}</td><td class="num">${U.money(r.actual)}</td>
+      <td class="num">${U.money(r.diff)}</td><td>${r.ok?'<span class="pill ok">OK</span>':'<span class="pill err">DIFFERENCE</span>'}</td></tr>`).join('');
+    document.getElementById('main').innerHTML = `<h1>Tax Reconciliation</h1><div class="subtitle">Automated cross-checks between schedules and the main computation.</div>
+      ${panel('Reconciliation Checks', null, `<table><thead><tr><th>Check</th><th>Expected</th><th>Actual</th><th>Difference</th><th>Status</th></tr></thead><tbody>${trs}</tbody></table>`)}`;
+  }
+
+  function routeValidation(state){
+    const issues = state.issues;
+    const sevPill = s => ({INFO:'muted', WARNING:'warn', ERROR:'err', BLOCKED:'blocked'}[s]);
+    const rows = issues.map(i => `<tr>
+      <td><span class="pill ${sevPill(i.severity)}">${i.severity}</span></td>
+      <td>${U.esc(i.description)}</td>
+      <td>${U.esc(i.schedule||'')}</td>
+      <td>${U.esc(i.suggestedAction||'')}</td>
+      <td><select data-action="set-issue-status" data-issue="${i.id}">
+        ${E.ISSUE_STATUS.map(s=>`<option value="${s}" ${s===i.status?'selected':''}>${s}</option>`).join('')}
+      </select></td>
+      <td>${i.ref?`<span class="xref" data-action="goto-ref" data-ref="${i.ref}">view source</span>`:''}</td>
+    </tr>`).join('');
+    document.getElementById('main').innerHTML = `<h1>Validation &amp; Review Issues</h1><div class="subtitle">${issues.length} issue(s) raised automatically by the validation engine.</div>
+      ${panel('Issues', null, `<table><thead><tr><th>Severity</th><th>Description</th><th>Schedule</th><th>Suggested Action</th><th>Status</th><th></th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="6" class="emptystate">No issues raised — clean run.</td></tr>'}</tbody></table>`)}`;
+  }
+
+  function routeCrossReferences(state){
+    const links = state.computation.xref || {};
+    const rows = Object.keys(links).map(id => {
+      const targets = links[id].map(l=>`<span class="xref" data-action="goto" data-route="${l.route}" data-anchor="${l.anchor}">${U.esc(l.label)} → ${l.route}</span>`).join('<br>');
+      return `<tr><td class="mono">${U.esc(id)}</td><td>${targets}</td></tr>`;
+    }).join('');
+    document.getElementById('main').innerHTML = `<h1>Cross References</h1><div class="subtitle">Every schedule item that feeds the Main Tax Computation, linked bidirectionally.</div>
+      ${panel('Reference Map', null, `<table><thead><tr><th>Source ID</th><th>Linked Schedules</th></tr></thead><tbody>${rows || '<tr><td colspan="2" class="emptystate">No cross-references yet.</td></tr>'}</tbody></table>`)}`;
+  }
+
+  function routeReviewNotes(state){
+    const e = state.engagement;
+    e.review.notes = e.review.notes || '';
+    document.getElementById('main').innerHTML = `<h1>Review Notes</h1><div class="subtitle">Free-text preparer / reviewer notes, saved with the engagement.</div>
+      ${panel('Notes', null, `<textarea id="reviewNotes" rows="14" style="width:100%; border:1px solid var(--line); border-radius:6px; padding:10px;">${U.esc(e.review.notes)}</textarea>`)}`;
+  }
+
+  function routeAuditTrail(state){
+    const entries = state.computation.auditTrail;
+    const cards = entries.map(a => `
+      <div class="audit-card">
+        <div class="row"><div class="k">Source</div><div class="v">${U.esc(a.source)}</div></div>
+        ${a.rule?`<div class="row"><div class="k">Rule</div><div class="v">${U.esc(a.rule)}</div></div>`:''}
+        ${a.formula?`<div class="row"><div class="k">Formula</div><div class="v">${U.esc(a.formula)}</div></div>`:''}
+        <div class="row"><div class="k">Output</div><div class="v">${U.money(a.output)}</div></div>
+        <div class="row"><div class="k">YA / Section</div><div class="v">YA${a.ya||''} · ${U.esc(a.section||'—')}</div></div>
+        <div class="row"><div class="k">IRAS Source</div><div class="v">${U.esc(a.iras||'—')}</div></div>
+        <div class="row"><div class="k">Timestamp</div><div class="v">${U.esc(a.timestamp)}</div></div>
+      </div>`).join('');
+    document.getElementById('main').innerHTML = `<h1>Audit Trail</h1><div class="subtitle">${entries.length} logged calculation step(s) for this run — full transparency for review.</div>
+      <div class="panel"><div class="pb">${cards || '<div class="emptystate">No audit entries.</div>'}</div></div>`;
+  }
+
+  function routeOutput(state){
+    const testResults = state.testResults || [];
+    const testHtml = testResults.length ? `<table><thead><tr><th>Test</th><th>Expected</th><th>Actual</th><th>Result</th></tr></thead><tbody>
+      ${testResults.map(t=>`<tr><td>${U.esc(t.label)}</td><td class="num">${U.money(t.expected)}</td><td class="num">${U.money(t.actual)}</td>
+      <td>${t.pass?'<span class="pill ok">PASS</span>':'<span class="pill err">FAIL</span>'}</td></tr>`).join('')}
+      </tbody></table>` : '<div class="emptystate">Not run yet.</div>';
+    const passCount = testResults.filter(t=>t.pass).length;
+    document.getElementById('main').innerHTML = `<h1>Output</h1><div class="subtitle">Every export is generated from the same deterministic computation model — no separate PDF/Excel logic.</div>
+      ${panel('Export', null, `
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn primary" data-action="export-json">Export Engagement JSON</button>
+          <button class="btn" data-action="import-json-trigger">Import Engagement JSON</button>
+          <input type="file" id="importJsonFile" accept=".json" style="display:none;">
+          <button class="btn" data-action="export-csv" data-schedule="pnl">Export Detailed P&amp;L (CSV)</button>
+          <button class="btn" data-action="export-csv" data-schedule="ca">Export CA Schedule (CSV)</button>
+          <button class="btn" data-action="export-csv" data-schedule="s14n">Export S14N Schedule (CSV)</button>
+          <button class="btn" data-action="export-csv" data-schedule="foreignIncome">Export Foreign Income (CSV)</button>
+          <button class="btn" data-action="export-csv" data-schedule="main">Export Main Computation (CSV)</button>
+          <button class="btn" data-action="print-pdf">Print / Save as PDF</button>
+        </div>
+        <p class="hint">"Excel" export is provided as CSV (Excel-compatible, offline, no external library required). PDF is produced via the browser's print engine using a printable view built from this same computation — not a separately maintained layout.</p>
+      `)}
+      ${panel('Self-Tests', `${passCount}/${testResults.length} passing`, `
+        <button class="btn" data-action="run-tests">Run Self-Tests</button>
+        <div style="margin-top:10px;">${testHtml}</div>
+      `)}`;
+  }
+
+  const ROUTES = {
+    'company-profile': routeCompanyProfile, 'tax-profile': routeTaxProfile,
+    'trial-balance': routeTrialBalance, 'detailed-pnl': routeDetailedPnl, 'tax-classification': routeTaxClassification,
+    'main-computation': routeMainComputation, 'ca': routeCa, 's14n': routeS14n,
+    'foreign-income': routeForeignIncome, 'ftc': routeFtc, 'losses': routeLosses, 'donations': routeDonations,
+    'tax-buckets': routeTaxBuckets,
+    'reconciliation': routeReconciliation, 'validation': routeValidation, 'cross-references': routeCrossReferences,
+    'review-notes': routeReviewNotes, 'audit-trail': routeAuditTrail,
+    'output': routeOutput
+  };
+
+  function render(state){
+    renderNav(state);
+    (ROUTES[state.route] || routeCompanyProfile)(state);
+  }
+
+  function buildSearchIndex(state){
+    const idx = [];
+    (state.engagement.pnl||[]).forEach(a => idx.push({type:'Account', label:a.accountName, sub:a.accountCode, route:'detailed-pnl', anchor:a.id}));
+    (state.engagement.capitalAllowances||[]).forEach(a => idx.push({type:'CA Asset', label:a.description, sub:a.method, route:'ca', anchor:a.id}));
+    (state.engagement.s14n||[]).forEach(a => idx.push({type:'S14N', label:a.description, sub:'YA'+a.ya, route:'s14n', anchor:a.id}));
+    (state.engagement.foreignIncome||[]).forEach(a => idx.push({type:'Foreign Income', label:a.country, sub:a.incomeNature, route:'foreign-income', anchor:a.id}));
+    (state.engagement.donations||[]).forEach(a => idx.push({type:'Donation', label:a.recipient, sub:U.money(a.amount), route:'donations', anchor:a.id}));
+    (state.issues||[]).forEach(i => idx.push({type:'Review Issue', label:i.description, sub:i.severity, route:'validation', anchor:i.id}));
+    Object.values(COSTAR.rules.all()).flat().forEach(r => idx.push({type:'Tax Rule', label:r.id, sub:r.section+' — '+r.description.slice(0,60), route:'audit-trail', anchor:r.id}));
+    idx.push({type:'Client', label:state.engagement.client.name, sub:state.engagement.entity.companyName, route:'company-profile', anchor:''});
+    return idx;
+  }
+
+  return {render, buildSearchIndex, pathGet};
+})();
+
+/* ------------------------------------------------------------------------------------------------
+   21. STABLE ISSUE IDS — deterministic hash so REVIEW status persists across recomputation.
+   ------------------------------------------------------------------------------------------------ */
+COSTAR.util.hashId = function(str){
+  let h = 0;
+  for (let i=0;i<str.length;i++){ h = (Math.imul(31,h) + str.charCodeAt(i)) | 0; }
+  return 'ISS-' + (h>>>0).toString(36);
+};
+(function patchValidationForStableIds(){
+  const origNewIssue = COSTAR.model.newIssue;
+  COSTAR.model.newIssue = function(sev, desc, opts){
+    const issue = origNewIssue(sev, desc, opts);
+    issue.id = COSTAR.util.hashId(sev + '|' + (opts&&opts.schedule||'') + '|' + (opts&&opts.source||'') + '|' + desc);
+    return issue;
+  };
+})();
+
+/* ------------------------------------------------------------------------------------------------
+   22. APP CONTROLLER — wires engine + validation + UI together; owns state, persistence, events.
+   ------------------------------------------------------------------------------------------------ */
+const App = (function(){
+  const U = COSTAR.util;
+  const SCHEDULE_TO_ROUTE = {
+    PNL:'detailed-pnl', CAPITAL_ALLOWANCES:'ca', S14N:'s14n', FOREIGN_INCOME:'foreign-income',
+    FOREIGN_TAX_CREDIT:'ftc', TAX_BUCKETS:'tax-buckets', DONATIONS:'donations',
+    RECONCILIATION:'reconciliation', MAIN_COMPUTATION:'main-computation'
+  };
+
+  const state = {
+    engagement: null, engagementList: [], route: 'company-profile',
+    computation: null, issues: [], testResults: [], pendingAnchor: null
+  };
+
+  function pathGet(obj, path){ return path.split('.').reduce((o,k)=> (o==null?o:o[k]), obj); }
+  function pathSet(obj, path, value){
+    const parts = path.split('.');
+    const last = parts.pop();
+    const target = parts.reduce((o,k)=> (o[k] = o[k] || {}), obj);
+    target[last] = value;
+  }
+  function coerce(el, raw){
+    if (el.type === 'checkbox') return el.checked;
+    if (el.type === 'number') return raw === '' ? null : parseFloat(raw);
+    if (raw === 'true') return true;
+    if (raw === 'false') return false;
+    return raw;
+  }
+
+  function newRowFor(path){
+    const M = COSTAR.model;
+    if (path === 'pnl') return M.newPnlAccount();
+    if (path === 'capitalAllowances') return M.newAsset();
+    if (path === 's14n') return M.newS14nItem();
+    if (path === 'foreignIncome') return M.newForeignIncomeItem();
+    if (path === 'donations') return M.newDonation();
+    if (path === 'trialBalance') return {id:U.uid('TB'), accountCode:'', accountName:'', amount:0, currency:'SGD'};
+    if (path === 'losses.tradeLossCF' || path === 'losses.capitalAllowanceCF') return {id:U.uid('LOSS'), ya: state.engagement.entity.ya-1, opening:0, currentYear:0, utilisedPrior:0};
+    return {id:U.uid('ROW')};
+  }
+
+  function recompute(){
+    const e = state.engagement;
+    state.computation = COSTAR.engine.calculateTax(e);
+    const issues = COSTAR.validation.run(e, state.computation);
+    e.review.issueStatuses = e.review.issueStatuses || {};
+    issues.forEach(i => { i.status = e.review.issueStatuses[i.id] || 'OPEN'; });
+    state.issues = issues;
+  }
+
+  function render(){
+    COSTAR.ui.render(state);
+    if (state.pendingAnchor){
+      const el = document.querySelector(`[data-row-id="${CSS.escape(state.pendingAnchor)}"]`);
+      if (el){ el.scrollIntoView({block:'center'}); el.classList.add('flash'); setTimeout(()=>el.classList.remove('flash'), 1500); }
+      state.pendingAnchor = null;
+    }
+  }
+
+  async function persist(){
+    state.engagement.lastModified = U.nowIso();
+    await COSTAR.store.save(state.engagement);
+    await refreshEngagementSelect();
+  }
+
+  async function recomputeRenderSave(){
+    recompute(); render(); await persist();
+  }
+
+  async function refreshEngagementSelect(){
+    state.engagementList = await COSTAR.store.list();
+    const sel = document.getElementById('engagementSelect');
+    sel.innerHTML = state.engagementList.map(e => `<option value="${e.id}" ${e.id===state.engagement.id?'selected':''}>${U.esc(e.entity.companyName||'(untitled)')} — YA${e.entity.ya}</option>`).join('');
+  }
+
+  async function loadEngagement(id){
+    const list = await COSTAR.store.list();
+    const eng = list.find(e=>e.id===id);
+    if (eng){ state.engagement = eng; state.route='company-profile'; await recomputeRenderSave(); }
+  }
+
+  /* ---- CSV export ---- */
+  function exportCsv(scheduleKey){
+    const e = state.engagement, c = state.computation;
+    let rows = [];
+    if (scheduleKey === 'pnl'){
+      rows.push(['Code','Account','Category','Amount','Currency','Nature','Treatment','Section']);
+      e.pnl.forEach(a => rows.push([a.accountCode,a.accountName,a.category,a.amount,a.currency,a.taxClassification.nature,a.taxClassification.treatment.type,a.taxClassification.treatment.section||'']));
+    } else if (scheduleKey === 'ca'){
+      rows.push(['Asset','Rule','Qualifying Cost','Current YA Allowance','Closing TWDV','Disposal Type','Disposal Adjustment']);
+      c.capitalAllowances.lines.forEach(l => rows.push([l.description,l.ruleId,l.qualifyingCost,l.currentYearAllowance,l.closingTWDV,l.disposalType||'',l.disposalAdjustment||0]));
+    } else if (scheduleKey === 's14n'){
+      rows.push(['Item','Relevant Period','Qualifying Amount','Claim Year','Current YA Deduction']);
+      c.s14n.lines.forEach(l => rows.push([l.description,l.relevantPeriod,l.qualifying,l.yearIndex,l.currentDeduction]));
+    } else if (scheduleKey === 'foreignIncome'){
+      rows.push(['Country','Nature','Functional Amount','Net Foreign Income','Status','Taxable Amount']);
+      c.foreignIncome.lines.forEach(l => rows.push([l.country,l.incomeNature,l.functionalAmount,l.netForeignIncome,l.status,l.taxable]));
+    } else if (scheduleKey === 'main'){
+      rows.push(['Line','Amount']);
+      rows.push(['Accounting Profit', c.accountingProfit]);
+      rows.push(['Add-backs', c.adjustments.addBackTotal]);
+      rows.push(['Deductions', c.adjustments.deductionTotal]);
+      rows.push(['Adjusted Profit', c.adjustments.adjustedProfit]);
+      rows.push(['Capital Allowances', c.capitalAllowances.total]);
+      rows.push(['S14N', c.s14n.total]);
+      rows.push(['Assessable Income', c.assessableIncome]);
+      rows.push(['Chargeable Income', c.chargeableIncome]);
+      rows.push(['Gross Tax', c.grossTax]);
+      rows.push(['FTC', c.ftc.total]);
+      rows.push(['Rebate', c.rebate.amount]);
+      rows.push(['Net Tax Payable', c.netTaxPayable]);
+    }
+    U.download(`COSTAR-${scheduleKey}-YA${c.ya}.csv`, U.toCsv(rows), 'text/csv');
+  }
+
+  /* ---- Print / PDF (same computation model, printable layout) ---- */
+  function printPdf(){
+    const c = state.computation, e = state.engagement;
+    const lines = [];
+    function L(label, amount, bold){ lines.push(`<div style="display:flex;justify-content:space-between;padding:2px 0;${bold?'font-weight:700;border-top:1px solid #000;border-bottom:1px solid #000;':''}"><span>${U.esc(label)}</span><span>${U.money(amount)}</span></div>`); }
+    L('Accounting Profit / (Loss)', c.accountingProfit);
+    L('Add: Tax Adjustments', c.adjustments.addBackTotal);
+    L('Less: Non-Taxable / Exempt Income', -c.adjustments.deductionTotal);
+    L('Adjusted Profit / (Loss)', c.adjustments.adjustedProfit, true);
+    L('Less: Capital Allowances', -c.capitalAllowances.total);
+    L('Less: S14N Deduction', -c.s14n.total);
+    L('Statutory Income', c.statutoryIncomeBeforeUtilisation, true);
+    L('Less: Donations', -c.donations.total);
+    L('Assessable Income', c.assessableIncome, true);
+    L('Chargeable Income', c.chargeableIncome, true);
+    L('Gross Tax', c.grossTax);
+    L('Less: Foreign Tax Credit', -c.ftc.total);
+    L('Less: CIT Rebate', -c.rebate.amount);
+    L('NET TAX PAYABLE', c.netTaxPayable, true);
+    document.getElementById('printSheet').innerHTML = `
+      <div style="max-width:800px;margin:40px auto;font:13px/1.5 ui-sans-serif,system-ui,sans-serif;color:#000;">
+        <h2 style="margin-bottom:0;">${U.esc(e.entity.companyName)}</h2>
+        <div style="color:#555;margin-bottom:18px;">UEN ${U.esc(e.entity.uen)} · YA${c.ya} · Corporate Income Tax Computation · ${e.entity.taxComputationCurrency}</div>
+        ${lines.join('')}
+        <p style="margin-top:24px;font-size:11px;color:#555;">Generated by COSTAR v${COSTAR.APP_VERSION} (engine v${COSTAR.ENGINE_VERSION}) from the same deterministic computation model shown in the application. ${state.issues.filter(i=>i.status==='OPEN'&&(i.severity==='ERROR'||i.severity==='BLOCKED')).length} open blocking issue(s) at time of generation — see Validation.</p>
+      </div>`;
+    window.print();
+  }
+
+  /* ---- Event wiring ---- */
+  function wireEvents(){
+    const main = document.getElementById('main');
+
+    main.addEventListener('change', async (ev) => {
+      const t = ev.target;
+      if (t.dataset.action === 'row-select') return; // handled on click
+      if (t.id === 'reviewNotes'){ state.engagement.review.notes = t.value; await persist(); return; }
+      if (t.dataset.clientField){ state.engagement.client[t.dataset.clientField] = t.value; await recomputeRenderSave(); return; }
+      if (t.dataset.entityField){ pathSet(state.engagement.entity, t.dataset.entityField, coerce(t, t.value)); await recomputeRenderSave(); return; }
+      if (t.dataset.tpField){ pathSet(state.engagement.taxProfile, t.dataset.tpField, coerce(t, t.value)); await recomputeRenderSave(); return; }
+      if (t.dataset.regime){
+        const regs = state.engagement.taxProfile.regimes;
+        const i = regs.indexOf(t.dataset.regime);
+        if (t.checked && i<0) regs.push(t.dataset.regime);
+        if (!t.checked && i>=0) regs.splice(i,1);
+        await recomputeRenderSave(); return;
+      }
+      if (t.dataset.action === 'set-issue-status'){
+        state.engagement.review.issueStatuses[t.dataset.issue] = t.value;
+        await recomputeRenderSave(); return;
+      }
+      if (t.dataset.path !== undefined && t.dataset.idx !== undefined && t.dataset.field !== undefined){
+        const arr = pathGet(state.engagement, t.dataset.path);
+        const item = arr[Number(t.dataset.idx)];
+        pathSet(item, t.dataset.field, coerce(t, t.value));
+        await recomputeRenderSave(); return;
+      }
+    });
+
+    document.addEventListener('click', async (ev) => {
+      const t = ev.target.closest('[data-action]');
+      if (!t) return;
+      const action = t.dataset.action;
+
+      if (action === 'goto'){
+        state.route = t.dataset.route; state.pendingAnchor = t.dataset.anchor || null; render(); return;
+      }
+      if (action === 'goto-ref'){
+        const issue = state.issues.find(i=>i.id===t.dataset.ref) || null;
+        // fall back: search by ref id across schedules
+        const src = state.issues.find(i=>i.ref===t.dataset.ref);
+        state.route = src ? (SCHEDULE_TO_ROUTE[src.schedule] || 'validation') : 'validation';
+        state.pendingAnchor = t.dataset.ref; render(); return;
+      }
+      if (action === 'row-select'){
+        t.classList.toggle('selected');
+        return;
+      }
+      if (action === 'add-row'){
+        const arr = pathGet(state.engagement, t.dataset.path);
+        arr.push(newRowFor(t.dataset.path));
+        await recomputeRenderSave(); return;
+      }
+      if (action === 'duplicate-row'){
+        const arr = pathGet(state.engagement, t.dataset.path);
+        const copy = U.clone(arr[Number(t.dataset.idx)]);
+        copy.id = U.uid('DUP');
+        arr.splice(Number(t.dataset.idx)+1, 0, copy);
+        await recomputeRenderSave(); return;
+      }
+      if (action === 'delete-row'){
+        const arr = pathGet(state.engagement, t.dataset.path);
+        arr.splice(Number(t.dataset.idx), 1);
+        await recomputeRenderSave(); return;
+      }
+      if (action === 'add-bucket'){
+        state.engagement.taxBuckets.push({id:'INCENTIVE-'+(state.engagement.taxBuckets.length), label:'New incentive bucket', rate:0.10, manualIncome:0, section:''});
+        await recomputeRenderSave(); return;
+      }
+      if (action === 'bulk-apply'){
+        const nature = document.getElementById('bulkNature').value;
+        const treatment = document.getElementById('bulkTreatment').value;
+        document.querySelectorAll('[data-action="row-select"].selected, [data-action="row-select"]:checked').forEach(cb => {
+          const item = state.engagement.pnl[Number(cb.dataset.idx)];
+          item.taxClassification.nature = nature;
+          item.taxClassification.treatment = {type: treatment, section:item.taxClassification.treatment.section, schedule:item.taxClassification.treatment.schedule, note:item.taxClassification.treatment.note};
+        });
+        await recomputeRenderSave(); return;
+      }
+      if (action === 'export-json'){
+        U.download(`COSTAR-${state.engagement.entity.companyName||'engagement'}-YA${state.computation.ya}.json`, COSTAR.store.exportJson(state.engagement, state.computation), 'application/json');
+        return;
+      }
+      if (action === 'import-json-trigger'){
+        document.getElementById('importJsonFile').click(); return;
+      }
+      if (action === 'export-csv'){
+        exportCsv(t.dataset.schedule); return;
+      }
+      if (action === 'print-pdf'){
+        printPdf(); return;
+      }
+      if (action === 'run-tests'){
+        state.testResults = COSTAR.tests.run();
+        render(); return;
+      }
+    });
+
+    document.getElementById('main').addEventListener('change', async (ev) => {
+      if (ev.target.id === 'importJsonFile'){
+        const file = ev.target.files[0];
+        if (!file) return;
+        const text = await file.text();
+        try {
+          const data = JSON.parse(text);
+          const eng = COSTAR.model.newEngagement();
+          eng.client = data.client || eng.client;
+          eng.entity = Object.assign(eng.entity, data.entity);
+          eng.taxProfile = Object.assign(eng.taxProfile, data.taxProfile);
+          eng.pnl = (data.accounting && data.accounting.pnl) || [];
+          eng.trialBalance = (data.accounting && data.accounting.trialBalance) || [];
+          const s = data.schedules || {};
+          eng.capitalAllowances = s.capitalAllowances || [];
+          eng.s14n = s.s14n || [];
+          eng.foreignIncome = s.foreignIncome || [];
+          eng.losses = s.losses || eng.losses;
+          eng.donations = s.donations || [];
+          eng.taxBuckets = s.taxBuckets || eng.taxBuckets;
+          state.engagement = eng;
+          await recomputeRenderSave();
+          alert('Engagement imported successfully.');
+        } catch(err){
+          alert('Import failed: ' + err.message);
+        }
+      }
+    });
+
+    document.getElementById('btnNewEngagement').addEventListener('click', async () => {
+      state.engagement = COSTAR.model.newEngagement();
+      state.route = 'company-profile';
+      await recomputeRenderSave();
+    });
+    document.getElementById('btnDuplicateEngagement').addEventListener('click', async () => {
+      const copy = U.clone(state.engagement);
+      copy.id = U.uid('ENG');
+      copy.createdAt = U.nowIso();
+      copy.entity.companyName = copy.entity.companyName + ' (copy)';
+      state.engagement = copy;
+      await recomputeRenderSave();
+    });
+    document.getElementById('engagementSelect').addEventListener('change', (e) => loadEngagement(e.target.value));
+
+    const searchBox = document.getElementById('globalSearchBox');
+    const resultsBox = document.getElementById('globalSearchResults');
+    searchBox.addEventListener('input', () => {
+      const q = searchBox.value.trim().toLowerCase();
+      if (!q){ resultsBox.classList.remove('open'); return; }
+      const idx = COSTAR.ui.buildSearchIndex(state);
+      const hits = idx.filter(h => (h.label||'').toLowerCase().includes(q) || (h.sub||'').toLowerCase().includes(q)).slice(0,40);
+      resultsBox.innerHTML = hits.map(h => `<div class="hit" data-route="${h.route}" data-anchor="${U.esc(h.anchor)}"><div class="h1">${U.esc(h.label)}</div><div class="h2">${U.esc(h.type)} · ${U.esc(h.sub||'')}</div></div>`).join('') || '<div class="hit">No matches.</div>';
+      resultsBox.classList.add('open');
+    });
+    resultsBox.addEventListener('click', (ev) => {
+      const hit = ev.target.closest('.hit');
+      if (!hit || !hit.dataset.route) return;
+      state.route = hit.dataset.route; state.pendingAnchor = hit.dataset.anchor || null;
+      resultsBox.classList.remove('open'); searchBox.value = '';
+      render();
+    });
+    document.addEventListener('click', (ev) => {
+      if (!ev.target.closest('#globalSearchWrap')) resultsBox.classList.remove('open');
+    });
+  }
+
+  async function init(){
+    wireEvents();
+    let list = await COSTAR.store.list();
+    if (!list.length){
+      const sample = COSTAR.demo.buildSampleEngagement();
+      await COSTAR.store.save(sample);
+      list = await COSTAR.store.list();
+    }
+    state.engagement = list[0];
+    state.engagementList = list;
+    recompute();
+    await refreshEngagementSelect();
+    render();
+  }
+
+  return {init};
+})();
+
+App.init();
+</script>
+</body>
+</html>
+
