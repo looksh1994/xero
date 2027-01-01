@@ -1,0 +1,10 @@
+{
+  "name": "fx-tax-tool",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs", "test": "node --test" },
+  "devDependencies": {
+    "@e965/xlsx": "0.20.3", "@tesseract.js-data/eng": "1.0.0", "esbuild": "0.28.2", "exceljs": "4.4.0",
+    "jspdf": "4.2.1", "jspdf-autotable": "5.0.9", "pdfjs-dist": "4.10.38", "tesseract.js": "7.0.0", "tesseract.js-core": "7.0.0"
+  }
+}
