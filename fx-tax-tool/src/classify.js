@@ -80,19 +80,23 @@ export function analyse(lines, cfg, prebuilt) {
     const ov = cfg.overrides[id] || {};
     const natures = [...new Set(drivers.map(natureOf))];
     let auto = natures.length === 1 ? natures[0] : REVIEW;
-    if (info.forceReview) auto = REVIEW;
+    // Conversion between own bank accounts: capital by default, even when only one side is designated.
+    const ownBanks = drivers.length > 1 && drivers.every((k) => /^BANK/.test(cfg.cat[k]));
+    const mixedBanks = ownBanks && natures.length > 1 && !natures.includes(REVIEW);
+    if (mixedBanks) auto = CAP;
     const why = [];
     if (!drivers.length) why.push(info.noDriver || 'No corresponding ledger could be identified');
     else {
       why.push(drivers.map((k) => `${k}: ${CATEGORIES[cfg.cat[k]][2]}`).join('; '));
-      if (natures.length > 1) why.push('Corresponding ledgers have different natures, so this needs a decision');
+      if (mixedBanks) why.push('Conversion between own bank accounts, only some designated: capital by default');
+      else if (natures.length > 1) why.push('Corresponding ledgers have different natures, so this needs a decision');
       if (info.note) why.push(info.note);
     }
     const nature = ov.nature || auto; const status = ov.status || info.status;
     const excludedFromTax = nature === CAP || (nature === REV && cfg.optOut && status === UNREAL);
     const undecided = nature === REVIEW || (nature === REV && cfg.optOut && status === UNK);
     items.push({
-      id, fx, jid: info.jid || '', legs, drivers, amount, mode, auto, autoStatus: info.status, statusWhy: info.statusWhy,
+      id, fx, jid: info.jid || '', ownBanks, legs, drivers, amount, mode, auto, autoStatus: info.status, statusWhy: info.statusWhy,
       nature, status, remark: ov.remark || '', overridden: Boolean(ov.nature || ov.status), why: why.join('. '),
       confidence: ov.nature ? 'User' : auto === REVIEW ? 'Low' : info.strength || 'Low', method: info.method, undecided,
       adjustment: undecided || nature === EXCL ? 0 : excludedFromTax ? -amount || 0 : 0,

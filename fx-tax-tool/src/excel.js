@@ -103,7 +103,7 @@ export async function buildWorkbook(m) {
     const r = X0 + i; const row = wsX.getRow(r); const g = glRow.get(it.fx.id); const legG = it.legs.map((l) => glRow.get(l.id));
     const k = it.drivers.map((d) => `'Ledger Settings'!$C$${keyRow[d]}`); const calm = it.drivers.length && !/Review/.test(it.auto);
     const all = (n) => (k.length === 1 ? `${k[0]}="${n}"` : `AND(${k.map((x) => `${x}="${n}"`).join(',')})`);
-    const natF = k.length === 1 ? k[0] : `IF(${all(REV)},"${REV}",IF(${all(CAP)},"${CAP}","${REVIEW}"))`;
+    const natF = k.length === 1 ? k[0] : it.ownBanks ? `IF(OR(${k.map((x) => `${x}="${REVIEW}"`).join(',')}),"${REVIEW}",IF(${all(REV)},"${REV}","${CAP}"))` : `IF(${all(REV)},"${REV}",IF(${all(CAP)},"${CAP}","${REVIEW}"))`;
     const amtF = it.mode === 'legs' ? legG.map((x) => `GL!K${x}-GL!L${x}`).join('+') : `GL!L${g}-GL!K${g}`;
     void calm;
     row.getCell(1).value = i + 1; row.getCell(2).value = F(`GL!B${g}`, date(it.fx.date)); row.getCell(3).value = F(`GL!E${g}`, it.fx.key); row.getCell(4).value = F(`GL!I${g}&""`, it.fx.desc || it.fx.head);

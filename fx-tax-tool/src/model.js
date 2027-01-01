@@ -38,7 +38,7 @@ export function compute(st) {
   const basis = [
     'Revenue differences: taxable or deductible as recognised in the accounts, whether realised or unrealised, unless the business has opted out. Reference: IRAS e-Tax Guide "Income Tax Treatment of Foreign Exchange Gains or Losses for Businesses" (Fifth Edition).',
     'Capital differences: not taxable and not deductible, so gains are deducted and losses added back.',
-    'Foreign currency bank balances are treated as held on capital account unless the account is a designated bank account. Set designated accounts under Ledger settings.',
+    'Foreign currency bank balances are treated as held on capital account unless the account is a designated bank account. Set designated accounts under Ledger settings. Differences on converting between own bank accounts default to capital, unless every account involved is designated.',
     'Designated bank accounts: confirm the election and the de-minimis limit for capital transactions (reported by tax firms as 12 transactions and S$500,000 a year) against the current IRAS guide. This tool does not test the limit.',
     'Intercompany and related-party balances without a trade or non-trade label are left for review.',
     `Nature is proposed from ledger names and the rebuilt double entries. ${st.optOut ? 'The business is treated as having opted out: unrealised revenue differences are adjusted until realised.' : 'The business is treated as not having opted out.'} The conclusion on each item remains a professional judgement.`,

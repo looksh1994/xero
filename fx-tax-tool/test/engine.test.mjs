@@ -45,3 +45,9 @@ test('journal report with heading rows', () => {
   const rows = [['Journal Report'], ['Account', 'Debit', 'Credit'], ['ID 55 Posted 31 Dec 2025 revaluation'], ['DBS USD (091)', '10.00', ''], ['Unrealised Currency Gains (498)', '', '10.00'], ['Total', '10.00', '10.00'], ['ID 56 Posted 31 Dec 2025 other'], ['Sales (200)', '', '7.00'], ['Trade Receivables (610)', '7.00', ''], ['', '7.00', '7.00']];
   const m = run([{ file: 'j.xlsx', sheet: 'Journal', rows }]); assert.equal(m.lines.length, 4); assert.equal(m.items.length, 1); assert.equal(m.items[0].nature, 'Capital'); assert.equal(m.items[0].fx.journal, '55');
 });
+test('conversion between own bank accounts defaults to capital', () => {
+  const rows = [['Date', 'Journal No', 'Account Name', 'Description', 'Debit', 'Credit'], ['10/05/2025', 'T1', 'DBS SGD', 'Convert USD', '1300', ''], ['10/05/2025', 'T1', 'DBS USD', 'Convert USD', '', '1320'], ['10/05/2025', 'T1', 'Exchange gain/loss', 'Convert USD', '20', '']];
+  const go = (cat) => run([{ file: 'b.csv', sheet: 'data', rows }], (s) => { s.cat = cat; }).items[0];
+  const d = go({}); assert.equal(d.status, 'Realised'); assert.equal(d.nature, 'Capital'); assert.equal(d.adjustment, 2000);
+  assert.equal(go({ 'DBS USD': 'BANK_DES' }).nature, 'Capital'); assert.equal(go({ 'DBS USD': 'BANK_DES', 'DBS SGD': 'BANK_DES' }).nature, 'Revenue');
+});
